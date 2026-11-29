@@ -6,6 +6,14 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-49 (2026-11-29)
+
+- feat: "Popups" chat tab to read your popups again, right-click to hide the camp panel
+- New History tab for Chat Popups: a docked "Popups" chat tab keeps every popup, with the time, so you can read them again after they fade
+- Whispers and group chat show as [Whisper] Name: message, the name clickable; info popups show their icon and one line per gain
+- The Popups tab gets nothing else from the chat, keeps its last lines after a reload, and can be turned off in Edit Mode or on the settings page (Social)
+- Camp panel: right-click anywhere on it to hide it until you leave that camp; left clicks still go through to the world
+
 ## v8-48 (2026-11-26)
 
 - feat: mail address book, pin addon buttons to the minimap bar, pet mode for the Attack Key
