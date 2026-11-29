@@ -22,6 +22,12 @@
 -- skill ups and reputation per skill or faction. They are always click-through.
 --
 --   |# Bows 138 (+1)                      |
+--
+-- History tab (setting): every popup is also written as one line, with the time, in a docked chat
+-- tab named "Popups", to read again after it fades. The tab gets nothing else (no chat groups or
+-- channels). It is made once per character and kept by the game like any other tab; the Chat
+-- module's history brings its last lines back after a reload. Amounts that add up on a popup
+-- (money, XP, rep, skill ups) are written one gain at a time.
 
 local ADDON_NAME, BOLT = ...
 local NativeArt = BOLT.NativeArt
@@ -134,6 +140,90 @@ local function ClassColor(guid)
     if not ok or not class or IsSecret(class) then return end
     local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if color then return color.r, color.g, color.b end
+end
+
+---------------------------------------------------------------------------
+-- History tab
+---------------------------------------------------------------------------
+
+local TAB_NAME = "Popups"
+local historyFrame
+local pending = {} -- lines that came before the tab was found
+local MAX_PENDING = 50
+
+local function HistoryOn() return BOLT:GetConfig("chatPopups", "historyTab") and true or false end
+
+local function FindHistoryFrame()
+    for i = 1, NUM_CHAT_WINDOWS or 10 do
+        local ok, name, _, _, _, _, _, shown, _, docked = pcall(GetChatWindowInfo, i)
+        if ok and name == TAB_NAME and (shown or docked) and _G["ChatFrame" .. i] then
+            return _G["ChatFrame" .. i]
+        end
+    end
+end
+
+local function Write(frame, line)
+    pcall(frame.AddMessage, frame, line[1], line[2], line[3], line[4])
+end
+
+-- Finds the tab, or opens it (empty: no chat groups or channels) the first time. Not in combat:
+-- opening a window moves chat frames around.
+local function SetUpHistoryTab()
+    if not HistoryOn() then return end
+    historyFrame = historyFrame or FindHistoryFrame()
+    if not historyFrame and FCF_OpenNewWindow and not InCombatLockdown() then
+        local ok, frame = pcall(FCF_OpenNewWindow, TAB_NAME, true)
+        historyFrame = ok and frame or FindHistoryFrame()
+    end
+    if historyFrame then
+        for _, line in ipairs(pending) do Write(historyFrame, line) end
+        wipe(pending)
+    end
+end
+
+local function CloseHistoryTab()
+    wipe(pending)
+    local frame = historyFrame or FindHistoryFrame()
+    historyFrame = nil
+    if frame and FCF_Close and not InCombatLockdown() then pcall(FCF_Close, frame) end
+end
+
+local function Log(text, r, g, b)
+    if not HistoryOn() then return end
+    local stamp = "|cff808080" .. date("%H:%M") .. "|r "
+    local ok, line = pcall(function() return stamp .. text end) -- text can be a secret value
+    if not ok then return end
+    line = { line, r or 1, g or 1, b or 1 }
+    if historyFrame then
+        Write(historyFrame, line)
+    else
+        table.insert(pending, line)
+        while #pending > MAX_PENDING do table.remove(pending, 1) end
+    end
+end
+
+local function Hex(r, g, b)
+    return ("|cff%02x%02x%02x"):format(math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
+end
+
+-- "[Whisper] Thrall: ready when you are", the name in class color and clickable when readable.
+local function LogChat(chatType, channel, sender, shown, guid, message)
+    local cr, cg, cb = ChatColor(chatType)
+    local r, g, b = ClassColor(guid)
+    local name = shown or ""
+    if sender and not IsSecret(sender) and chatType ~= "BN_WHISPER" then
+        name = ("|Hplayer:%s|h%s|h"):format(sender, shown or sender)
+    end
+    local ok, text = pcall(function()
+        return Hex(cr, cg, cb) .. "[" .. channel.tag .. "]|r " .. Hex(r or cr, g or cg, b or cb) .. name
+            .. "|r: " .. (message or "")
+    end)
+    if ok then Log(text, cr, cg, cb) end
+end
+
+local function LogInfo(icon, text)
+    local texture = icon and ("|T" .. icon .. ":14:14:0:0:64:64:5:59:5:59|t ") or ""
+    Log(texture .. text)
 end
 
 ---------------------------------------------------------------------------
@@ -270,6 +360,15 @@ end
 -- otherwise a new one on top.
 local function Push(chatType, channel, sender, guid, message, preview)
     if not box then return end
+
+    -- Name: short (no realm) when it can be read, as given otherwise.
+    local shown = sender
+    if sender and not IsSecret(sender) and chatType ~= "BN_WHISPER" and Ambiguate then
+        local ok, short = pcall(Ambiguate, sender, "short")
+        if ok and short then shown = short end
+    end
+    if not preview then LogChat(chatType, channel, sender, shown, guid, message) end
+
     local newest = toasts[1]
     local canMerge = not preview and sender and not IsSecret(sender) and not IsSecret(message)
         and type(message) == "string"
@@ -294,12 +393,6 @@ local function Push(chatType, channel, sender, guid, message, preview)
 
     toast.text:SetTextColor(ChatColor(chatType))
 
-    -- Name: short (no realm) when it can be read, as given otherwise.
-    local shown = sender
-    if sender and not IsSecret(sender) and chatType ~= "BN_WHISPER" and Ambiguate then
-        local ok, short = pcall(Ambiguate, sender, "short")
-        if ok and short then shown = short end
-    end
     if not pcall(toast.name.SetText, toast.name, shown or "") then toast.name:SetText("") end
     local r, g, b = ClassColor(guid)
     if r then toast.name:SetTextColor(r, g, b) else toast.name:SetTextColor(ChatColor(chatType)) end
@@ -363,9 +456,11 @@ local function FindInfo(key)
 end
 
 -- Shows (or updates, when `key` is already on screen) a one-line info popup.
--- `data` stays on the popup so callers can add up amounts while it is shown.
-local function PushInfo(key, color, icon, text, data, preview)
+-- `data` stays on the popup so callers can add up amounts while it is shown. `logText` is the
+-- history tab's line when it differs from the popup (one gain where the popup shows a total).
+local function PushInfo(key, color, icon, text, data, preview, logText)
     if not box then return end
+    if not preview then LogInfo(icon, logText or text) end
     local toast = FindInfo(key)
     if not toast then
         toast = table.remove(infoPool) or CreateInfoToast()
@@ -472,6 +567,9 @@ local function Build()
             EditMode:Checkbox("Click-through", { "chatPopups", "clickThrough" }, {
                 desc = "The mouse goes through the popups. Off: hovering keeps one up, left-click replies in that chat, right-click whispers the sender (or closes a whisper).",
             }),
+            EditMode:Checkbox("History tab", { "chatPopups", "historyTab" }, {
+                desc = "A \"Popups\" chat tab keeps every popup, with the time, to read again later.",
+            }),
         },
     })
 end
@@ -559,7 +657,8 @@ local function OnSkill(message)
     local shown = FindInfo(key)
     local gained = (shown and shown.data or 0) + 1
     PushInfo(key, COLORS.skill, SpellIcon(skill) or ICONS.skill,
-        ("%s %d %s(+%d)|r"):format(skill, rank, GREEN, gained), gained)
+        ("%s %d %s(+%d)|r"):format(skill, rank, GREEN, gained), gained, nil,
+        ("%s %d %s(+1)|r"):format(skill, rank, GREEN))
 end
 
 -- Reputation: "+25 Stormwind", adding up per faction.
@@ -581,7 +680,8 @@ local function OnFaction(message)
     local total = (shown and shown.data or 0) + sign * amount
     local up = total >= 0
     PushInfo(key, up and COLORS.repUp or COLORS.repDown, ICONS.rep,
-        ("%s%s%s|r %s"):format(up and GREEN or RED, up and "+" or "-", Number(math.abs(total)), faction), total)
+        ("%s%s%s|r %s"):format(up and GREEN or RED, up and "+" or "-", Number(math.abs(total)), faction), total, nil,
+        ("%s%s%s|r %s"):format(sign > 0 and GREEN or RED, sign > 0 and "+" or "-", Number(amount), faction))
 end
 
 -- Pet abilities: what's new in the pet's spellbook since we last looked at the same pet.
@@ -678,7 +778,8 @@ local function OnMoney()
     else
         text = RED .. "-|r " .. Coins(-total)
     end
-    PushInfo("money", COLORS.money, ICONS.money, text, total)
+    local gain = delta >= 0 and (GREEN .. "+|r " .. Coins(delta)) or (RED .. "-|r " .. Coins(-delta))
+    PushInfo("money", COLORS.money, ICONS.money, text, total, nil, gain)
 end
 
 local function OnXP()
@@ -696,7 +797,8 @@ local function OnXP()
     local total = (shown and shown.data or 0) + delta
     local percent = max > 0 and math.floor(xp / max * 100) or 0
     PushInfo("xp", COLORS.xp, ICONS.xp,
-        ("+%s XP %s(%d%% of level %d)|r"):format(Number(total), GREY, percent, level), total)
+        ("+%s XP %s(%d%% of level %d)|r"):format(Number(total), GREY, percent, level), total, nil,
+        ("+%s XP %s(%d%% of level %d)|r"):format(Number(delta), GREY, percent, level))
 end
 
 local function OnLevelUp(level)
@@ -729,13 +831,16 @@ function ChatPopups:OnInfoEvent(event, ...)
     elseif event == "PLAYER_ENTERING_WORLD" then
         SnapshotPlayer()
         QueuePetCheck()
+        C_Timer.After(1, SetUpHistoryTab) -- after Blizzard has set up its chat windows
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if HistoryOn() and not historyFrame then SetUpHistoryTab() end
     else -- the pet or its spellbook may have changed
         QueuePetCheck()
     end
 end
 
 local INFO_EVENTS = {
-    "PLAYER_MONEY", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD",
+    "PLAYER_MONEY", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
     "CHAT_MSG_SKILL", "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_SYSTEM",
     "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE",
     "PET_BAR_UPDATE", "SPELLS_CHANGED", "UNIT_PET",
@@ -813,10 +918,15 @@ function ChatPopups:OnEnable()
     end
     SnapshotPlayer()
     QueuePetCheck()
+    if IsLoggedIn and IsLoggedIn() then C_Timer.After(1, SetUpHistoryTab) end
     if EditMode:IsActive() then ShowPreview() end
 end
 
-function ChatPopups:OnSettingChanged()
+function ChatPopups:OnSettingChanged(key)
+    if key == "historyTab" then
+        if HistoryOn() then SetUpHistoryTab() else CloseHistoryTab() end
+        return
+    end
     local through = BOLT:GetConfig("chatPopups", "clickThrough")
     for _, toast in ipairs(toasts) do
         toast:EnableMouse(not through)

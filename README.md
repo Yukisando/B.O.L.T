@@ -138,7 +138,7 @@ Blizzard's health and power bars under your character, made into a complete mini
 
 ### Social
 
-- **Chat**: Blizzard's chat made quiet. No borders or button clutter, text only while you look at it, chat history kept after a reload, copy chat, a sound on new messages, and small popups for whispers, party chat, skill ups, money, rep and XP.
+- **Chat**: Blizzard's chat made quiet. No borders or button clutter, text only while you look at it, chat history kept after a reload, copy chat, a sound on new messages, and small popups for whispers, party chat, skill ups, money, rep and XP, with a "Popups" chat tab to read them all again.
 - **Auto Party Chat**: the chat box switches to Party, Raid or Instance when you join a group, and back to Say when you leave.
 - **Wowhead Link**: hover almost anything and press Ctrl+C for its Wowhead link.
 
