@@ -11,7 +11,8 @@
 --   * Camp Benefits is on you: its tooltip ("Object: effect" lines), with the time left.
 --   * Welcoming Campfire is on you (sitting, the minute of warming up): the countdown.
 --   * Otherwise: camp objects the Campfire Nearby tooltip names, if it names any, else a hint.
--- Click-through except a small Sit button (hidden while you warm up). It steps aside in combat.
+-- Click-through except a small Sit button (hidden while you warm up). Right-click anywhere on it
+-- hides it until you leave this camp. It steps aside in combat.
 -- Move it in Edit Mode.
 -- `/bolt camp` prints what the module sees, for bug reports.
 
@@ -231,7 +232,16 @@ local function Build()
     panel:SetClampedToScreen(true)
     panel:SetFrameStrata("LOW")
     panel:SetSize(WIDTH, HEADER_HEIGHT + ROW_HEIGHT)
+    -- Only the right button stops here (it hides the panel): left clicks and the mouse's
+    -- movement still go to the world under it.
     panel:EnableMouse(false)
+    if panel.SetMouseClickEnabled and panel.SetPassThroughButtons then
+        panel:SetMouseClickEnabled(true)
+        pcall(panel.SetPassThroughButtons, panel, "LeftButton", "MiddleButton", "Button4", "Button5")
+    end
+    panel:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" then Campfire:Dismiss() end
+    end)
     panel:Hide()
 
     header = CreateFrame("Frame", nil, panel)
@@ -260,12 +270,16 @@ local function Build()
     glow:SetBlendMode("ADD")
     glow:SetAlpha(0.4)
     glow:SetAllPoints()
-    sitButton:SetScript("OnClick", function() DoEmote("SIT") end)
+    sitButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    sitButton:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then Campfire:Dismiss() else DoEmote("SIT") end
+    end)
     sitButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Sit by the fire", 1, 1, 1)
         GameTooltip:AddLine("Sit close to the flames for a minute to get the camp's benefits; "
             .. "sit again after new objects are placed to add theirs.", nil, nil, nil, true)
+        GameTooltip:AddLine("Right-click the panel to hide it until you leave this camp.", 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
     sitButton:SetScript("OnLeave", GameTooltip_Hide)
@@ -336,11 +350,20 @@ local function FillRow(index, entry)
     row:Show()
 end
 
+-- Hidden until the Campfire Nearby buff goes away (you leave, or the fire burns out).
+function Campfire:Dismiss()
+    if EditMode:IsActive() then return end
+    self.dismissed = true
+    GameTooltip_Hide()
+    if panel then panel:Hide() end
+end
+
 function Campfire:Refresh()
     if not panel then return end
     local editing = EditMode:IsActive()
     local nearby = self.active and FindAura(AURA_NEARBY)
-    if not self.active or (not editing and (not nearby or InCombatLockdown())) then
+    if not nearby then self.dismissed = false end
+    if not self.active or (not editing and (not nearby or self.dismissed or InCombatLockdown())) then
         panel:Hide()
         return
     end
