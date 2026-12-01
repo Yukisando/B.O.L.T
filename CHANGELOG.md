@@ -6,6 +6,14 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-51 (2026-12-01)
+
+- feat: Quest Items ring, hold a key to use your quest items from an animated ring around the cursor
+- Quest Items ring (Gameplay): hold its key and your usable quest items open in a ring around the cursor, the super-tracked quest's item at the top. Aim and let go to use one, or let go straight away for the first. Works in combat.
+- The items swirl out around the cursor, the one you aim at grows and glows, a gold pointer follows your aim, and the item you use pops while the others fold away.
+- Right-click while holding the key to dismiss the ring without using anything.
+- Soft sounds while aiming and using, which can be turned off in the ring's settings.
+
 ## v8-50 (2026-12-01)
 
 - fix: the mailbox opens your bags on the Send Mail tab, Baganator included
