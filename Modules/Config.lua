@@ -347,7 +347,7 @@ local PAGES = {
             },
             {
                 module = "rings",
-                description = "Hold the key and a ring of your usable quest items opens around the cursor, the super-tracked quest's item first (at the top). Move the mouse toward an item and let go of the key to use it; let go without moving to use the first one. Works in combat; the ring's list catches up with new items once combat ends.",
+                description = "Hold the key and a ring of your usable quest items opens around the cursor, the super-tracked quest's item first (at the top). Move the mouse toward an item and let go of the key to use it; let go without moving to use the first one, or right-click to dismiss it. Works in combat; the ring's list catches up with new items once combat ends.",
                 options = {
                     { type = "keybind", label = "Quest ring key:", binding = "CLICK BOLTQuestRingButton:LeftButton" },
                     { type = "checkbox", label = "Sounds while aiming and using", path = { "rings", "sounds" } },

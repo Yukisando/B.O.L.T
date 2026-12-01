@@ -1,6 +1,7 @@
 -- B.O.L.T Rings Module (2026-12-01)
 -- Hold a key and a ring of round buttons opens around the cursor; move the mouse toward one and
 -- let go of the key to use it. Letting go without moving uses the first one (the top slot).
+-- Right-click while holding the key dismisses the ring without using anything.
 -- One ring so far: Quest Items (usable quest items in your bags, the super-tracked quest's first).
 --
 -- Addons can't use items from their own code, so the key clicks a secure action button
@@ -46,14 +47,17 @@ local CLICK_SNIPPET = ([[
     if down then
         local x, y = screen:GetMousePosition()
         ox, oy = x, y
+        cancelled = nil
+        catcher:Show()
         self:SetAttribute("type", nil)
         self:CallMethod("OpenRing")
         return false
     end
+    catcher:Hide()
     self:CallMethod("CloseRing")
     local count = self:GetAttribute("count") or 0
-    if not ox or count == 0 then
-        ox, oy = nil, nil
+    if cancelled or not ox or count == 0 then
+        ox, oy, cancelled = nil, nil, nil
         return false
     end
     local x, y = screen:GetMousePosition()
@@ -68,6 +72,15 @@ local CLICK_SNIPPET = ([[
     self:SetAttribute("type", "item")
     self:SetAttribute("item", self:GetAttribute("item" .. pick))
 ]]):format(DEAD_ZONE * DEAD_ZONE)
+
+-- Right-click while the ring is open dismisses it: the release then uses nothing.
+local CANCEL_SNIPPET = [[
+    if button == "RightButton" and ox and not cancelled then
+        cancelled = true
+        ringButton:CallMethod("CancelRing")
+    end
+    return false
+]]
 
 ---------------------------------------------------------------------------
 -- Quest items
@@ -420,6 +433,14 @@ function Rings:OpenRing()
     ring:Show()
 end
 
+function Rings:CancelRing()
+    if not self.ring:IsShown() or self.closing then return end
+    self.closing = true
+    self.closeTime = 0
+    self.usedIndex = nil
+    PlaySoundKit("IG_MAINMENU_CLOSE")
+end
+
 function Rings:CloseRing()
     if not self.ring:IsShown() or self.closing then return end
     self.closing = true
@@ -449,9 +470,26 @@ function Rings:CreateButton()
     button.OpenRing = function() self:OpenRing() end
     button.CloseRing = function() self:CloseRing() end
 
+    button.CancelRing = function() self:CancelRing() end
+
+    -- Shown (by the snippet) only while the key is held: catches the right-click that dismisses
+    -- the ring, over the world and over other frames alike.
+    local catcher = CreateFrame("Button", "BOLTRingCancelButton", UIParent, "SecureFrameTemplate")
+    catcher:SetAllPoints(UIParent)
+    catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+    catcher:RegisterForClicks("RightButtonDown")
+    catcher:SetScript("OnClick", function() end)
+    catcher:Hide()
+
     SecureHandlerSetFrameRef(button, "screen", screen)
-    SecureHandlerExecute(button, [[ screen = self:GetFrameRef("screen") ]])
+    SecureHandlerSetFrameRef(button, "catcher", catcher)
+    SecureHandlerExecute(button, [[
+        screen = self:GetFrameRef("screen")
+        catcher = self:GetFrameRef("catcher")
+        ringButton = self
+    ]])
     SecureHandlerWrapScript(button, "OnClick", button, CLICK_SNIPPET)
+    SecureHandlerWrapScript(catcher, "OnClick", button, CANCEL_SNIPPET)
     self.button = button
 end
 
