@@ -1,5 +1,5 @@
 -- B.O.L.T Mail Address Book Module (2026-11-26)
--- At a mailbox: opens your bags, and a small "Recent" list beside the Send Mail tab shows the last
+-- At a mailbox: opens your bags when the Send Mail tab shows (Baganator too), and a small "Recent" list beside the Send Mail tab shows the last
 -- characters you sent mail to. Click a name to put it in the To field. The list is account-wide
 -- (BOLTDB.mailRecipients, most recent first), so every character sees the same names.
 
@@ -37,6 +37,53 @@ local function Forget(name)
     local list = List()
     for i = #list, 1, -1 do
         if list[i] == name then table.remove(list, i) end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Bags
+---------------------------------------------------------------------------
+
+-- Bag addons like Baganator replace the bag window and ignore OpenAllBags, but they do take over
+-- ToggleAllBags (the B key). Their window is in UISpecialFrames, so we can tell if it's open.
+local function BagAddonWindow()
+    for _, name in ipairs(UISpecialFrames) do
+        if name:find("^Baganator_") and name:find("BackpackView") then
+            local f = _G[name]
+            if f and f:IsShown() then return f end
+        end
+    end
+end
+
+local function UsesBagAddon()
+    return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Baganator")
+end
+
+local function BagsShown()
+    if UsesBagAddon() then return BagAddonWindow() ~= nil end
+    if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsShown() then return true end
+    return ContainerFrame1 and ContainerFrame1:IsShown() or false
+end
+
+local function OpenBags()
+    if not (MailBook.active and BOLT:GetConfig("mailBook", "openBags")) then return end
+    if BagsShown() then return end
+    if UsesBagAddon() then
+        ToggleAllBags()
+    else
+        OpenAllBags(MailFrame)
+    end
+    MailBook.openedBags = BagsShown()
+end
+
+local function CloseBags()
+    if not MailBook.openedBags then return end
+    MailBook.openedBags = nil
+    if not BagsShown() then return end
+    if UsesBagAddon() then
+        ToggleAllBags()
+    else
+        CloseAllBags(MailFrame)
     end
 end
 
@@ -119,7 +166,13 @@ local function BuildPanel()
         panel.rows[i] = row
     end
 
-    SendMailFrame:HookScript("OnShow", Refresh)
+    SendMailFrame:HookScript("OnShow", function()
+        Refresh()
+        -- Next frame, after Blizzard's tab switch, so nothing closes the bags right after.
+        C_Timer.After(0, function()
+            if SendMailFrame:IsShown() then OpenBags() end
+        end)
+    end)
     panel:Hide()
 end
 
@@ -137,17 +190,9 @@ function MailBook:OnInitialize()
     self.eventFrame:SetScript("OnEvent", function(_, event)
         if event == "MAIL_SHOW" then
             BuildPanel()
-            if self.active and BOLT:GetConfig("mailBook", "openBags") then
-                -- After Blizzard's own mail handling, so the bags open beside the mail frame.
-                C_Timer.After(0, function()
-                    if MailFrame and MailFrame:IsShown() then OpenAllBags(MailFrame) end
-                end)
-            end
             Refresh()
         elseif event == "MAIL_CLOSED" then
-            if self.active and BOLT:GetConfig("mailBook", "openBags") and MailFrame then
-                CloseAllBags(MailFrame)
-            end
+            CloseBags()
             self.pending = nil
         elseif event == "MAIL_SEND_SUCCESS" then
             if self.pending then Remember(self.pending) end

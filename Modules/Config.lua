@@ -303,7 +303,7 @@ local PAGES = {
                 module = "mailBook",
                 description = "At a mailbox, opens your bags and lists the last 5 characters you sent mail to beside the Send Mail tab: click a name to put it in the To field, right-click to take it off. The list is shared by all your characters.",
                 options = {
-                    { type = "checkbox", label = "Open my bags at the mailbox", path = { "mailBook", "openBags" } },
+                    { type = "checkbox", label = "Open my bags on the Send Mail tab", path = { "mailBook", "openBags" } },
                     { type = "button", label = "Clear Recent List", width = 140,
                         onClick = function() Module("mailBook"):ClearList() end },
                 },

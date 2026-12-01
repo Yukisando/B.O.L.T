@@ -91,7 +91,7 @@ BOLT.defaults = {
             copyTargetMount = true,
         },
         mailBook = {
-            openBags = true, -- open the bags at the mailbox
+            openBags = true, -- open the bags on the Send Mail tab
         },
         wandShoot = {
             petAssist = true, -- old on/off; petMode ("assist", "defensive", "none") replaces it once picked
