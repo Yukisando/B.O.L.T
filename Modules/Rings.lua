@@ -127,6 +127,41 @@ end
 ---------------------------------------------------------------------------
 -- The ring you see
 ---------------------------------------------------------------------------
+-- Everything moves from one OnUpdate: slots swirl out from the cursor one after another with a
+-- little overshoot, the aimed slot grows and glows while the others shrink back, a gold pointer
+-- swings toward your aim, and on release the used item pops while the rest fold back in.
+
+local OPEN_TIME = 0.22     -- each slot's fly-out
+local OPEN_STAGGER = 0.022 -- delay between slots (capped so big rings still open fast)
+local SWIRL = 45           -- degrees a slot turns while flying out
+local CLOSE_TIME = 0.2
+local SELECTED_SCALE, IDLE_SCALE = 1.22, 0.92
+local IDLE_ALPHA = 0.7
+
+local function EaseOutBack(t)
+    local c = 1.9
+    t = t - 1
+    return 1 + (c + 1) * t * t * t + c * t * t
+end
+
+local function EaseOutCubic(t)
+    t = 1 - t
+    return 1 - t * t * t
+end
+
+local function Approach(current, target, elapsed, speed)
+    return current + (target - current) * (1 - math.exp(-elapsed * speed))
+end
+
+local function SlotAngle(index, count)
+    return 90 - (index - 1) * 360 / count
+end
+
+local function PlaySoundKit(key)
+    if BOLT:GetConfig("rings", "sounds") == false then return end
+    local id = SOUNDKIT and SOUNDKIT[key]
+    if id then PlaySound(id) end
+end
 
 function Rings:CreateSlot(index)
     local ring = self.ring
@@ -137,15 +172,16 @@ function Rings:CreateSlot(index)
     local glow = slot:CreateTexture(nil, "OVERLAY", nil, 2)
     glow:SetTexture(FOREVER_GLOW)
     glow:SetBlendMode("ADD")
-    glow:SetSize(SLOT_SIZE * 0.95, SLOT_SIZE * 0.95)
+    glow:SetSize(SLOT_SIZE * 1.05, SLOT_SIZE * 1.05)
     glow:SetPoint("CENTER")
-    glow:Hide()
+    glow:SetAlpha(0)
     slot.glow = glow
 
     local count = slot:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     count:SetPoint("BOTTOMRIGHT", slot.icon, "BOTTOMRIGHT", 4, -2)
     slot.count = count
 
+    slot.scale, slot.alpha, slot.glowAlpha = 1, 1, 0
     self.slots[index] = slot
     return slot
 end
@@ -159,16 +195,40 @@ function Rings:CreateRing()
     self.ring = ring
     self.slots = {}
 
-    local hub = ring:CreateTexture(nil, "BACKGROUND")
+    -- Soft dark halo behind the slots.
+    local halo = ring:CreateTexture(nil, "BACKGROUND", nil, -1)
+    halo:SetTexture(FOREVER_DISC)
+    halo:SetPoint("CENTER")
+    ring.halo = halo
+
+    local hub = ring:CreateTexture(nil, "BACKGROUND", nil, 1)
     hub:SetTexture(FOREVER_DISC)
-    hub:SetSize(14, 14)
+    hub:SetSize(16, 16)
     hub:SetPoint("CENTER")
-    hub:SetAlpha(0.7)
     ring.hub = hub
 
+    local hubGlow = ring:CreateTexture(nil, "ARTWORK")
+    hubGlow:SetTexture(FOREVER_GLOW)
+    hubGlow:SetBlendMode("ADD")
+    hubGlow:SetSize(22, 22)
+    hubGlow:SetPoint("CENTER")
+    ring.hubGlow = hubGlow
+
+    -- Pointer: a gold spoke from the hub to a glowing bead that swings toward your aim.
+    local spoke = ring:CreateLine(nil, "ARTWORK")
+    spoke:SetColorTexture(1, 0.82, 0.25, 0.55)
+    spoke:SetThickness(2)
+    spoke:SetStartPoint("CENTER", ring)
+    ring.spoke = spoke
+
+    local bead = ring:CreateTexture(nil, "OVERLAY")
+    bead:SetTexture(FOREVER_GLOW)
+    bead:SetBlendMode("ADD")
+    bead:SetSize(18, 18)
+    ring.bead = bead
+
     local label = ring:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("TOP", hub, "BOTTOM", 0, -4)
-    label:SetWidth(110)
+    label:SetWidth(120)
     label:SetWordWrap(true)
     label:SetMaxLines(2)
     label:SetShadowOffset(1, -1)
@@ -180,12 +240,10 @@ end
 function Rings:LayoutSlots()
     local items = self.shownItems
     local count = #items
-    local radius = RadiusFor(count)
+    self.radius = RadiusFor(count)
     for index, itemID in ipairs(items) do
         local slot = self.slots[index] or self:CreateSlot(index)
-        local angle = math.rad(90 - (index - 1) * 360 / count)
-        slot.offsetX, slot.offsetY = radius * math.cos(angle), radius * math.sin(angle)
-        self:PlaceSlot(slot, 1)
+        slot.angle = SlotAngle(index, count)
         slot.icon:SetTexture(C_Item.GetItemIconByID(itemID) or 134400)
         slot.itemID = itemID
         slot:Show()
@@ -197,10 +255,13 @@ function Rings:LayoutSlots()
 end
 
 -- Anchor offsets are in the slot's own (scaled) units: divide so a grown slot stays put.
-function Rings:PlaceSlot(slot, scale)
+function Rings:PlaceSlot(slot, scale, distance, angle)
+    scale = math.max(scale, 0.05)
+    local radians = math.rad(angle)
     slot:SetScale(scale)
     slot:ClearAllPoints()
-    slot:SetPoint("CENTER", self.ring, "CENTER", slot.offsetX / scale, slot.offsetY / scale)
+    slot:SetPoint("CENTER", self.ring, "CENTER",
+        distance * math.cos(radians) / scale, distance * math.sin(radians) / scale)
 end
 
 function Rings:RefreshSlotStates()
@@ -218,17 +279,18 @@ end
 
 function Rings:Select(index)
     if self.selected == index then return end
+    local first = self.selected == false
     self.selected = index
     for i, slot in ipairs(self.slots) do
-        local on = i == index
-        slot.glow:SetShown(on)
-        if slot.offsetX then self:PlaceSlot(slot, on and 1.15 or 1) end
-        BOLT.ButtonUtils:SetBorderActive(slot, on)
+        BOLT.ButtonUtils:SetBorderActive(slot, i == index)
     end
     local itemID = index and self.shownItems[index]
     local name = itemID and C_Item.GetItemNameByID(itemID)
-    self.ring.label:SetText(name or "")
-    self.ring.label:SetTextColor(1, 0.82, 0)
+    local label = self.ring.label
+    label:SetText(name or "")
+    label:SetTextColor(1, 0.82, 0)
+    self.labelFade = 0
+    if index and not first then PlaySoundKit("IG_MAINMENU_OPTION_CHECKBOX_ON") end
 end
 
 local function CursorInUIParent()
@@ -237,13 +299,97 @@ local function CursorInUIParent()
     return x / scale, y / scale
 end
 
-function Rings:OnRingUpdate(elapsed)
-    if self.fadeIn < 1 then
-        self.fadeIn = math.min(1, self.fadeIn + elapsed / 0.08)
-        self.ring:SetAlpha(self.fadeIn)
+function Rings:UpdatePointer(elapsed, dx, dy)
+    local ring = self.ring
+    local count = #self.shownItems
+    if count == 0 or self.closing then
+        self.pointerAlpha = Approach(self.pointerAlpha, 0, elapsed, 20)
+    else
+        local target = SlotAngle(self.selected or 1, count)
+        local delta = (target - self.pointerAngle + 180) % 360 - 180
+        self.pointerAngle = Approach(self.pointerAngle, self.pointerAngle + delta, elapsed, 22)
+        -- Faint while the cursor rests in the middle (first slot by default), bright once you aim.
+        local aiming = math.min(1, math.sqrt(dx * dx + dy * dy) / (DEAD_ZONE * 1.5))
+        self.pointerAlpha = Approach(self.pointerAlpha, 0.35 + 0.65 * aiming, elapsed, 14)
     end
+    local reach = (self.radius - SLOT_SIZE * 0.75) * self.openEase
+    local radians = math.rad(self.pointerAngle)
+    local x, y = reach * math.cos(radians), reach * math.sin(radians)
+    ring.bead:ClearAllPoints()
+    ring.bead:SetPoint("CENTER", ring, "CENTER", x, y)
+    ring.bead:SetAlpha(self.pointerAlpha)
+    ring.spoke:SetEndPoint("CENTER", ring, x, y)
+    ring.spoke:SetAlpha(self.pointerAlpha * 0.8)
+end
+
+function Rings:OnRingUpdate(elapsed)
+    local ring = self.ring
+    self.clock = self.clock + elapsed
+    local clock = self.clock
+    local count = #self.shownItems
+
+    local closeEase = 0
+    if self.closing then
+        self.closeTime = self.closeTime + elapsed
+        closeEase = EaseOutCubic(math.min(1, self.closeTime / CLOSE_TIME))
+        if self.closeTime >= CLOSE_TIME then
+            ring:Hide()
+            return
+        end
+    end
+
     local x, y = CursorInUIParent()
-    self:Select(SlotForOffset(x - self.originX, y - self.originY, #self.shownItems))
+    local dx, dy = x - self.originX, y - self.originY
+    if not self.closing then
+        self:Select(SlotForOffset(dx, dy, count))
+    end
+
+    self.openEase = EaseOutCubic(math.min(1, clock / OPEN_TIME))
+    local fade = self.openEase * (1 - closeEase)
+
+    ring.halo:SetAlpha(0.4 * fade)
+    local haloSize = count > 0 and (self.radius * 2 + SLOT_SIZE * 1.6) * (0.55 + 0.45 * self.openEase + 0.1 * closeEase) or 1
+    ring.halo:SetSize(haloSize, haloSize)
+    ring.hub:SetAlpha(0.8 * fade)
+    ring.hubGlow:SetAlpha((0.25 + 0.15 * math.sin(clock * 5)) * fade)
+
+    -- Item name under the hub, fading and sliding in on each change.
+    self.labelFade = math.min(1, self.labelFade + elapsed / 0.12)
+    ring.label:ClearAllPoints()
+    ring.label:SetPoint("TOP", ring.hub, "BOTTOM", 0, -4 - 4 * (1 - self.labelFade))
+    ring.label:SetAlpha(self.labelFade * fade)
+
+    self:UpdatePointer(elapsed, dx, dy)
+
+    local stagger = math.min(OPEN_STAGGER, 0.15 / math.max(1, count))
+    for index = 1, count do
+        local slot = self.slots[index]
+        local selected = index == self.selected
+        local t = math.max(0, math.min(1, (clock - (index - 1) * stagger) / OPEN_TIME))
+        local out = EaseOutBack(t)
+
+        slot.scale = Approach(slot.scale, selected and SELECTED_SCALE or IDLE_SCALE, elapsed, 18)
+        slot.alpha = Approach(slot.alpha, selected and 1 or IDLE_ALPHA, elapsed, 14)
+        local pulse = 0.75 + 0.25 * math.sin(clock * 7)
+        slot.glowAlpha = Approach(slot.glowAlpha, selected and pulse or 0, elapsed, 16)
+
+        local scale, distance, alpha, glow = slot.scale * (0.3 + 0.7 * math.min(out, 1.1)), self.radius * out, slot.alpha * t, slot.glowAlpha
+        if self.closing then
+            if index == self.usedIndex then
+                -- The used item pops: it swells and burns bright as it fades.
+                scale = slot.scale * (1 + 0.7 * closeEase)
+                glow = 1
+                alpha = 1 - closeEase
+            else
+                distance = distance * (1 - 0.6 * closeEase)
+                scale = scale * (1 - 0.5 * closeEase)
+                alpha = alpha * (1 - closeEase)
+            end
+        end
+        self:PlaceSlot(slot, scale, distance, slot.angle + SWIRL * (1 - out))
+        slot:SetAlpha(math.max(0, alpha))
+        slot.glow:SetAlpha(glow)
+    end
 end
 
 -- Called from the secure snippet (CallMethod) on the key press and release.
@@ -254,10 +400,15 @@ function Rings:OpenRing()
     ring:ClearAllPoints()
     ring:SetPoint("CENTER", UIParent, "BOTTOMLEFT", self.originX, self.originY)
     self.selected = false
-    self.fadeIn = 0
-    ring:SetAlpha(0)
+    self.closing = false
+    self.clock, self.openEase, self.labelFade = 0, 0, 0
+    self.pointerAngle, self.pointerAlpha = 90, 0
+    for _, slot in ipairs(self.slots) do
+        slot.scale, slot.alpha, slot.glowAlpha = IDLE_SCALE, IDLE_ALPHA, 0
+    end
 
     if #self.shownItems == 0 then
+        self.radius = MIN_RADIUS
         self:Select(nil)
         ring.label:SetText("No quest items")
         ring.label:SetTextColor(0.6, 0.6, 0.6)
@@ -265,11 +416,16 @@ function Rings:OpenRing()
         self:RefreshSlotStates()
         self:Select(1)
     end
+    self:OnRingUpdate(0)
     ring:Show()
 end
 
 function Rings:CloseRing()
-    self.ring:Hide()
+    if not self.ring:IsShown() or self.closing then return end
+    self.closing = true
+    self.closeTime = 0
+    self.usedIndex = #self.shownItems > 0 and self.selected or nil
+    if self.usedIndex then PlaySoundKit("IG_MAINMENU_OPTION") end
 end
 
 ---------------------------------------------------------------------------

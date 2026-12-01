@@ -96,6 +96,9 @@ BOLT.defaults = {
         wandShoot = {
             petAssist = true, -- old on/off; petMode ("assist", "defensive", "none") replaces it once picked
         },
+        rings = {
+            sounds = true, -- a soft tick when the aim moves to another item, a click when you use one
+        },
         myDamage = {
             hideBlizzard = true, -- hide Blizzard's damage meter window while the panel is on
             group = false,       -- right-click: your spells (false) or the whole group (true)
