@@ -186,6 +186,7 @@ BOLT.defaultModuleStates = {
     playground = false,
     skyriding = false,
     wandShoot = false,
+    rings = true,
     doubleClickFishing = false,
     wowheadLink = true,
     cameraZoom = true,

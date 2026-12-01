@@ -50,6 +50,7 @@ Modules\Minimap.lua
 Modules\Playground.lua
 Modules\Skyriding.lua
 Modules\WandShoot.lua
+Modules\Rings.lua
 Modules\DoubleClickFishing.lua
 Modules\CameraZoom.lua
 Modules\TrackerMemory.lua

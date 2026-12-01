@@ -24,4 +24,5 @@
 		BOLT_EmoteSit()
 	</Binding>
 	<Binding name="CLICK BOLTWandShootButton:LeftButton" category="B.O.L.T"/>
+	<Binding name="CLICK BOLTQuestRingButton:LeftButton" category="B.O.L.T"/>
 </Bindings>
