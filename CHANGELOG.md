@@ -6,6 +6,13 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-50 (2026-12-01)
+
+- fix: the mailbox opens your bags on the Send Mail tab, Baganator included
+- Mail Address Book: your bags now open as soon as you pick the Send Mail tab, and close again when you leave the mailbox (only if BOLT opened them)
+- Works with Baganator, which ignored the old way of opening the bags
+- The setting is now called "Open my bags on the Send Mail tab"
+
 ## v8-49 (2026-11-29)
 
 - feat: "Popups" chat tab to read your popups again, right-click to hide the camp panel
