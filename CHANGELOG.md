@@ -6,6 +6,12 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-52 (2026-12-04)
+
+- fix: Retail features are back after patch 12.1.7
+- Since 12.1.7, Retail was mistaken for WoW: Forever, which hid the smart teleport bar under the map and gave the minimap the Forever frame
+- BOLT is now marked up to date for 12.1.7
+
 ## v8-51 (2026-12-01)
 
 - feat: Quest Items ring, hold a key to use your quest items from an animated ring around the cursor
