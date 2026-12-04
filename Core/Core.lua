@@ -10,9 +10,11 @@ BOLT.moduleOrder = {}
 -- WoW: Forever runs on the modern (Mainline) client with interface 16xxx. Some
 -- retail-only functions still exist there as stubs (the delve checks report a
 -- delve in progress), so features are gated on the client, not only on the API.
+-- Only the interface number decides: Retail 12.1.7 also has
+-- C_GameRules.GetForeverExperiencePreset, so testing for that API made Retail
+-- pass as Forever and silently turned off every Retail-only feature.
 local interfaceVersion = select(4, GetBuildInfo()) or 0
-BOLT.isForever = (interfaceVersion >= 16000 and interfaceVersion < 20000)
-    or (C_GameRules ~= nil and C_GameRules.GetForeverExperiencePreset ~= nil)
+BOLT.isForever = interfaceVersion >= 16000 and interfaceVersion < 20000
 
 -- Systems a feature needs; checked once at load.
 BOLT.has = {
