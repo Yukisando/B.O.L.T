@@ -6,6 +6,12 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-53 (2026-12-06)
+
+- fix: Chat popups show their whole message, and the Popups chat tab no longer stays on screen
+- Chat popups size themselves from the font's real line height, so the last line of a long message is no longer cut off (taller fonts like Cooldown Sans included)
+- The Popups history tab no longer flashes for new lines, which kept it visible until you clicked it
+
 ## v8-52 (2026-12-04)
 
 - fix: Retail features are back after patch 12.1.7
