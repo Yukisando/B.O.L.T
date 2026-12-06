@@ -178,6 +178,8 @@ local function SetUpHistoryTab()
     if historyFrame then
         for _, line in ipairs(pending) do Write(historyFrame, line) end
         wipe(pending)
+        -- Lines brought back after a reload may already have set it flashing.
+        if FCF_StopAlertFlash then pcall(FCF_StopAlertFlash, historyFrame) end
     end
 end
 
@@ -290,13 +292,19 @@ local function CreateToast()
     toast.tag:SetJustifyH("RIGHT")
     toast.name:SetPoint("RIGHT", toast.tag, "LEFT", -6, 0)
 
+    -- A set width (not a right anchor) so the wrapped height is known as soon as the text is set.
     toast.text = toast:CreateFontString(nil, "OVERLAY", "ChatFontNormal")
     toast.text:SetPoint("TOPLEFT", toast.name, "BOTTOMLEFT", 0, -3)
-    toast.text:SetPoint("RIGHT", -PAD, 0)
     toast.text:SetJustifyH("LEFT")
     toast.text:SetJustifyV("TOP")
     toast.text:SetWordWrap(true)
     if toast.text.SetMaxLines then toast.text:SetMaxLines(4) end
+
+    -- One line in the same font, measured: the real line height of whatever font is in use.
+    toast.probe = toast:CreateFontString(nil, "OVERLAY", "ChatFontNormal")
+    toast.probe:SetPoint("TOPLEFT")
+    toast.probe:SetAlpha(0)
+    toast.probe:SetText("Ágjy")
 
     -- Left: answer in that chat. Right: whisper the sender of a group message (a whisper
     -- popup just closes, since left-click already whispers back).
@@ -325,18 +333,23 @@ local function SizeToast(toast)
         toast:SetHeight(INFO_HEIGHT)
         return
     end
+    toast.text:SetWidth(Width() - PAD * 2)
     -- Measured, not assumed: the font may not be the game's (Cooldown Sans has taller lines).
     local nameHeight = toast.name:GetStringHeight() or 14
     if IsSecret(nameHeight) or nameHeight < 1 then nameHeight = 14 end
-    local fontSize = select(2, toast.text:GetFont()) or 12
-    local lineHeight = fontSize + (toast.text:GetSpacing() or 0)
+    local font, fontSize, flags = toast.text:GetFont()
+    if font then toast.probe:SetFont(font, fontSize, flags) end
+    local lineHeight = toast.probe:GetStringHeight() or 0
+    if IsSecret(lineHeight) or lineHeight < 1 then lineHeight = (fontSize or 12) * 1.25 end
+    local spacing = toast.text:GetSpacing() or 0
     local textHeight = toast.text:GetStringHeight() or lineHeight
     if IsSecret(textHeight) then textHeight = lineHeight end
+    toast.measured = textHeight
     local lines = toast.text:GetNumLines()
-    if lines and not IsSecret(lines) then
-        textHeight = math.max(textHeight, lines * lineHeight * 1.15)
+    if lines and not IsSecret(lines) and lines > 0 then
+        textHeight = math.max(textHeight, lines * lineHeight + (lines - 1) * spacing)
     end
-    toast:SetHeight(math.floor(PAD * 2 + nameHeight + 3 + textHeight + 0.5))
+    toast:SetHeight(math.floor(PAD * 2 + nameHeight + 3 + textHeight + 2.5))
 end
 
 Layout = function()
@@ -480,8 +493,14 @@ end
 
 local function OnUpdate()
     local now = GetTime()
+    local resize = false
     for i = #toasts, 1, -1 do
         local toast = toasts[i]
+        -- The wrapped height can settle a few frames late (font loading, scale): follow it.
+        if not toast.isInfo then
+            local height = toast.text:GetStringHeight()
+            if height and not IsSecret(height) and height ~= toast.measured then resize = true end
+        end
         if toast.hovered or toast.preview then
             toast:SetAlpha(1)
         else
@@ -493,6 +512,7 @@ local function OnUpdate()
             end
         end
     end
+    if resize then Layout() end
 end
 
 ---------------------------------------------------------------------------
@@ -903,6 +923,15 @@ function ChatPopups:OnInitialize()
     end
     if SendChatMessage and SendChatMessage ~= (C_ChatInfo and C_ChatInfo.SendChatMessage) then
         hooksecurefunc("SendChatMessage", OnSend)
+    end
+    -- The history tab never flashes for new lines: they are popups you already saw, and a flashing
+    -- tab stays on screen (the Chat module keeps alerting tabs shown) until it is clicked.
+    if FCF_StartAlertFlash and FCF_StopAlertFlash then
+        hooksecurefunc("FCF_StartAlertFlash", function(chatFrame)
+            if chatFrame and chatFrame == (historyFrame or FindHistoryFrame()) then
+                pcall(FCF_StopAlertFlash, chatFrame)
+            end
+        end)
     end
 end
 
