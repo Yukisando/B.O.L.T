@@ -355,7 +355,7 @@ local PAGES = {
             },
             {
                 module = "myDamage",
-                description = "A small, quiet panel with only your damage: your rank in the group and your own spells and pets, best first, for the current fight (the last one once it ends). Left-click it to switch between this fight and the overall total, right-click to switch between your spells and the whole group. It reads Blizzard's damage meter, so that has to stay on in the game options; its window is hidden instead.",
+                description = "A small, quiet panel with only your damage: your rank in the group and your own spells and pets, best first, for the current fight (the last one once it ends). Left-click it to switch between your spells and the whole group, right-click to switch between this fight and the overall total. It reads Blizzard's damage meter, so that has to stay on in the game options; its window is hidden instead.",
                 editMode = "select My Damage to move it, and set how many lines it lists, its width, its opacity, whether clicks go through it and whether Blizzard's meter window hides.",
                 keepOptions = true,
                 options = {

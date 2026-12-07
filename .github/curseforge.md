@@ -114,7 +114,7 @@ Blizzard's health and power bars under your character, made into a complete mini
 ### Gameplay
 
 - **Attack Key** (**Forever**): one key for wand or Auto Shot (melee swing up close), pet attack, and the pet set to Assist or Defensive (your pick).
-- **My Damage**: a small, quiet panel with only your numbers: your rank in the group, your dps, and your spells and pets. Left-click it for this fight or the overall total, right-click for your spells or the whole group (one line per player, in class colours). Opacity and click-through are set in Edit Mode.
+- **My Damage**: a small, quiet panel with only your numbers: your rank in the group, your dps, and your spells and pets. Left-click it for your spells or the whole group (one line per player, in class colours), right-click for this fight or the overall total. Opacity and click-through are set in Edit Mode.
 
   <img src="https://raw.githubusercontent.com/Yukisando/B.O.L.T/main/.github/screenshots/my-damage.jpg" alt="My Damage beside the minimap on Retail: your spells for the overall session" width="420">
 - **Cheetah Warning** (hunters): a gentle reminder when you enter combat with Aspect of the Cheetah or the Pack on.

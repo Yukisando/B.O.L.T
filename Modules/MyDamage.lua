@@ -6,8 +6,8 @@
 --   [icon] Arcane Shot        84.1K   ▬▬▬▬▬▬▬▬
 --   [icon] Claw (Wolf)        51.0K   ▬▬▬▬▬
 --
--- Right-click switches to the group: the same rows, one per player (class icon and colour)
--- instead of one per spell. Left-click switches between this fight and the overall session.
+-- Left-click switches to the group: the same rows, one per player (class icon and colour)
+-- instead of one per spell. Right-click switches between this fight and the overall session.
 -- Both only while the panel takes clicks (Edit Mode: "Click-through" off, the default).
 --
 -- Data comes from Blizzard's own meter (C_DamageMeter), current fight (the last one once combat
@@ -154,16 +154,16 @@ local function ShowTooltip(self)
     if InCombatLockdown() then return end
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("My Damage", 1, 1, 1)
-    GameTooltip:AddLine(("Left-click: %s"):format(Cfg("overall") and "this fight" or "overall"), nil, nil, nil, true)
-    GameTooltip:AddLine(("Right-click: %s"):format(Cfg("group") and "your spells" or "the group"), nil, nil, nil, true)
+    GameTooltip:AddLine(("Left-click: %s"):format(Cfg("group") and "your spells" or "the group"), nil, nil, nil, true)
+    GameTooltip:AddLine(("Right-click: %s"):format(Cfg("overall") and "this fight" or "overall"), nil, nil, nil, true)
     GameTooltip:Show()
 end
 
 local function OnClick(self, button)
     if button == "LeftButton" then
-        BOLT:SetConfig(not Cfg("overall"), "myDamage", "overall")
-    elseif button == "RightButton" then
         BOLT:SetConfig(not Cfg("group"), "myDamage", "group")
+    elseif button == "RightButton" then
+        BOLT:SetConfig(not Cfg("overall"), "myDamage", "overall")
     else
         return
     end
@@ -244,7 +244,7 @@ local function Build()
                 desc = "The meter keeps running (My Damage reads it); only its window is hidden.",
             }),
             EditMode:Checkbox("Click-through", nil, {
-                desc = "Clicks go through to the world. Off: left-click switches this fight / overall, right-click your spells / the group.",
+                desc = "Clicks go through to the world. Off: left-click switches your spells / the group, right-click this fight / overall.",
                 default = false,
                 get = function() return ClickThrough() end,
                 set = function(value)

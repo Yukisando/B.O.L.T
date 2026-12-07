@@ -119,7 +119,7 @@ Blizzard's health and power bars under your character, made into a complete mini
 
 - **Attack Key** (**Forever**): one key for wand or Auto Shot (melee swing up close), pet attack, and the pet set to Assist or Defensive (your pick).
 - **Quest Items Ring**: hold a key and your usable quest items open in a ring around the cursor (the super-tracked quest's item first). Aim at one and let go to use it, or let go straight away for the first. Right-click to dismiss it. Works in combat. Set the key in BOLT's settings or Blizzard's Key Bindings.
-- **My Damage**: a small, quiet panel with only your numbers: your rank in the group, your dps, and your spells and pets. Left-click it for this fight or the overall total, right-click for your spells or the whole group (one line per player, in class colours). Opacity and click-through are set in Edit Mode.
+- **My Damage**: a small, quiet panel with only your numbers: your rank in the group, your dps, and your spells and pets. Left-click it for your spells or the whole group (one line per player, in class colours), right-click for this fight or the overall total. Opacity and click-through are set in Edit Mode.
 
   <img src=".github/screenshots/my-damage.jpg" alt="My Damage beside the minimap on Retail: your spells for the overall session" width="420">
 - **Cheetah Warning** (hunters): a gentle reminder when you enter combat with Aspect of the Cheetah or the Pack on.

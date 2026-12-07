@@ -103,8 +103,8 @@ BOLT.defaults = {
         },
         myDamage = {
             hideBlizzard = true, -- hide Blizzard's damage meter window while the panel is on
-            group = false,       -- right-click: your spells (false) or the whole group (true)
-            overall = false,     -- left-click: this fight (false) or the overall session (true)
+            group = false,       -- left-click: your spells (false) or the whole group (true)
+            overall = false,     -- right-click: this fight (false) or the overall session (true)
         },
         skyriding = {
             enablePitchControl = true,
