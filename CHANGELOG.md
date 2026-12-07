@@ -6,6 +6,11 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-54 (2026-12-07)
+
+- fix: My Damage clicks are swapped
+- My Damage: left-click now switches between your spells and the whole group, right-click between this fight and the overall total
+
 ## v8-53 (2026-12-06)
 
 - fix: Chat popups show their whole message, and the Popups chat tab no longer stays on screen
