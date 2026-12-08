@@ -149,6 +149,7 @@ end
 local TAB_NAME = "Popups"
 local historyFrame
 local pending = {} -- lines that came before the tab was found
+local selectedOnce = false -- the tab was brought to front this session
 local MAX_PENDING = 50
 
 local function HistoryOn() return BOLT:GetConfig("chatPopups", "historyTab") and true or false end
@@ -180,6 +181,12 @@ local function SetUpHistoryTab()
         wipe(pending)
         -- Lines brought back after a reload may already have set it flashing.
         if FCF_StopAlertFlash then pcall(FCF_StopAlertFlash, historyFrame) end
+        -- The Popups tab is the one shown after login or a reload (once: picking another tab
+        -- afterwards sticks until the next one).
+        if not selectedOnce and FCF_SelectDockFrame and not InCombatLockdown() then
+            selectedOnce = true
+            pcall(FCF_SelectDockFrame, historyFrame)
+        end
     end
 end
 
