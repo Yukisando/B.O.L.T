@@ -208,12 +208,32 @@ local function Hex(r, g, b)
     return ("|cff%02x%02x%02x"):format(math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
 end
 
+-- A Battle.net friend's name as plain text (BattleTag without the number, or the character).
+-- The name a Battle.net whisper arrives with is a code that only works this session: a history
+-- line holding it is dropped when the chat history is saved, so the tab uses this one instead.
+local function BattleNetName(presenceID)
+    if not (presenceID and C_BattleNet and C_BattleNet.GetAccountInfoByID) then return nil end
+    local ok, info = pcall(C_BattleNet.GetAccountInfoByID, presenceID)
+    if not ok or type(info) ~= "table" then return nil end
+    local tag = info.battleTag
+    if type(tag) == "string" and not IsSecret(tag) and tag ~= "" then
+        return tag:match("^[^#]+") or tag
+    end
+    local game = info.gameAccountInfo
+    local character = game and game.characterName
+    if type(character) == "string" and not IsSecret(character) and character ~= "" then
+        return character
+    end
+end
+
 -- "[Whisper] Thrall: ready when you are", the name in class color and clickable when readable.
-local function LogChat(chatType, channel, sender, shown, guid, message)
+local function LogChat(chatType, channel, sender, shown, guid, message, presenceID)
     local cr, cg, cb = ChatColor(chatType)
     local r, g, b = ClassColor(guid)
     local name = shown or ""
-    if sender and not IsSecret(sender) and chatType ~= "BN_WHISPER" then
+    if chatType == "BN_WHISPER" then
+        name = BattleNetName(presenceID) or "Battle.net friend"
+    elseif sender and not IsSecret(sender) then
         name = ("|Hplayer:%s|h%s|h"):format(sender, shown or sender)
     end
     local ok, text = pcall(function()
@@ -371,7 +391,7 @@ end
 
 -- Puts the message on a popup: the newest one when it's the same person in the same chat,
 -- otherwise a new one on top.
-local function Push(chatType, channel, sender, guid, message, preview)
+local function Push(chatType, channel, sender, guid, message, preview, presenceID)
     if not box then return end
 
     -- Name: short (no realm) when it can be read, as given otherwise.
@@ -380,7 +400,7 @@ local function Push(chatType, channel, sender, guid, message, preview)
         local ok, short = pcall(Ambiguate, sender, "short")
         if ok and short then shown = short end
     end
-    if not preview then LogChat(chatType, channel, sender, shown, guid, message) end
+    if not preview then LogChat(chatType, channel, sender, shown, guid, message, presenceID) end
 
     local newest = toasts[1]
     local canMerge = not preview and sender and not IsSecret(sender) and not IsSecret(message)
@@ -904,8 +924,11 @@ function ChatPopups:OnChatEvent(event, message, sender, ...)
     if not channel or not self:IsChannelEnabled(suffix) then return end
     local guid = select(10, ...) -- arg12
     if IsMine(suffix, sender, guid) then return end
-    -- Battle.net whispers: arg13 is the presence ID used to reply; the name arg2 works too.
-    Push(suffix, channel, sender, guid, message)
+    -- Battle.net whispers: arg13 is the presence ID; the reply uses the name (arg2), the history
+    -- tab reads the friend's BattleTag from the ID.
+    local presenceID = select(11, ...)
+    if IsSecret(presenceID) then presenceID = nil end
+    Push(suffix, channel, sender, guid, message, nil, presenceID)
 end
 
 function ChatPopups:OnInitialize()
