@@ -422,6 +422,7 @@ end
 -- Called from the secure snippet (CallMethod) on the key press and release.
 function Rings:OpenRing()
     if not self.active then return end
+    self:SuspendHeldCasting()
     local ring = self.ring
     self.originX, self.originY = CursorInUIParent()
     ring:ClearAllPoints()
@@ -447,7 +448,37 @@ function Rings:OpenRing()
     ring:Show()
 end
 
+-- Press and Hold Casting (CVar ActionButtonUseKeyHeldSpell) drops a ground-targeted spell at the
+-- cursor when its key is let go. The ring uses its item on that very release, so a ground item
+-- landed wherever the cursor was ("Out of range", "Invalid target") instead of showing the
+-- targeting circle. The CVar is off while the ring is open and comes back once the key is up.
+local HELD_CVAR = "ActionButtonUseKeyHeldSpell"
+local RESTORE_DELAY = 0.5
+
+function Rings:SuspendHeldCasting()
+    self.heldToken = (self.heldToken or 0) + 1
+    if self.heldSaved == nil then
+        local value = C_CVar.GetCVar(HELD_CVAR)
+        if value == nil or value == "0" then return end
+        if C_CVar.SetCVar(HELD_CVAR, "0") ~= false then
+            self.heldSaved = value
+        end
+    end
+end
+
+function Rings:RestoreHeldCasting()
+    if self.heldSaved == nil then return end
+    local token = self.heldToken
+    C_Timer.After(RESTORE_DELAY, function()
+        if token ~= self.heldToken then return end -- the ring opened again meanwhile
+        if self.heldSaved ~= nil and C_CVar.SetCVar(HELD_CVAR, self.heldSaved) ~= false then
+            self.heldSaved = nil
+        end
+    end)
+end
+
 function Rings:CancelRing()
+    self:RestoreHeldCasting()
     if not self.ring:IsShown() or self.closing then return end
     self.closing = true
     self.closeTime = 0
@@ -456,6 +487,7 @@ function Rings:CancelRing()
 end
 
 function Rings:CloseRing()
+    self:RestoreHeldCasting()
     if not self.ring:IsShown() or self.closing then return end
     self.closing = true
     self.closeTime = 0
