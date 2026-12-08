@@ -69,6 +69,10 @@ local CLICK_SNIPPET = ([[
         local step = 360 / count
         pick = floor(((90 - atan2(dy, dx)) %% 360) / step + 0.5) %% count + 1
     end
+    -- Aim like a mouse click in the bags: your target if you have one, otherwise nothing (a
+    -- ground item then shows its circle). Left alone, a key press aims at Action Targeting's soft
+    -- target, so ground items failed with "Invalid target" or "Out of range".
+    self:SetAttribute("unit", UnitExists("target") and "target" or "none")
     self:SetAttribute("type", "item")
     self:SetAttribute("item", self:GetAttribute("item" .. pick))
 ]]):format(DEAD_ZONE * DEAD_ZONE)
