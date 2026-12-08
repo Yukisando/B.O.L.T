@@ -6,6 +6,13 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-55 (2026-12-08)
+
+- fix: Quest ring works with ground-targeted items, Popups tab keeps Battle.net whispers
+- Quest ring: items you aim on the ground (like the Makeshift Sticking Spear) now show their targeting circle, like a click in your bags.
+- Popups chat tab: Battle.net whispers now come back after a reload or login, with the friend's BattleTag name.
+- Popups chat tab: it is the tab shown after login or a reload.
+
 ## v8-54 (2026-12-07)
 
 - fix: My Damage clicks are swapped
