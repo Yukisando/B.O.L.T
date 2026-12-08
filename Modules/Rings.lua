@@ -6,9 +6,18 @@
 --
 -- Addons can't use items from their own code, so the key clicks a secure action button
 -- (binding "CLICK BOLTQuestRingButton:LeftButton"). Its restricted snippet notes the cursor on
--- the press and, on the release, picks the slot in the cursor's direction and sets the button's
--- item before the click goes through: works in combat. The ring you see is a plain frame that
--- does the same maths; its item list only changes out of combat, together with the secure one.
+-- the press and, on the release, picks the slot in the cursor's direction: works in combat. The
+-- ring you see is a plain frame that does the same maths; its list only changes out of combat,
+-- together with the secure one.
+--
+-- How the pick is used (the way OPie does it, 2026-12-08): the ring button is a press-and-hold
+-- button, so the key's release runs its "typerelease" action, a one-line macro
+-- "/click BOLTRingRunner sN 1". That presses the hidden runner as a key DOWN, and the runner
+-- holds each slot's action as "type-sN" / "item-sN" attributes. Using the item straight from the
+-- key-up click (as before) made ground-targeted quest items land at the cursor at once ("Invalid
+-- target", "Out of range") instead of showing their circle; through the runner they behave like
+-- a click in the bags. Slots are generic actions ({ type = "item", item = ... }), so other rings
+-- (custom ones later) only need to give their own list.
 
 local ADDON_NAME, BOLT = ...
 
@@ -17,6 +26,7 @@ local Rings = {
 }
 
 local BUTTON_NAME = "BOLTQuestRingButton"
+local RUNNER_NAME = "BOLTRingRunner"
 Rings.BINDING = "CLICK " .. BUTTON_NAME .. ":LeftButton"
 
 local SLOT_SIZE = 40      -- slot art size in UIParent units
@@ -49,7 +59,7 @@ local CLICK_SNIPPET = ([[
         ox, oy = x, y
         cancelled = nil
         catcher:Show()
-        self:SetAttribute("type", nil)
+        self:SetAttribute("typerelease", nil)
         self:CallMethod("OpenRing")
         return false
     end
@@ -69,13 +79,10 @@ local CLICK_SNIPPET = ([[
         local step = 360 / count
         pick = floor(((90 - atan2(dy, dx)) %% 360) / step + 0.5) %% count + 1
     end
-    -- Aim like a mouse click in the bags: your target if you have one, otherwise nothing (a
-    -- ground item then shows its circle). Left alone, a key press aims at Action Targeting's soft
-    -- target, so ground items failed with "Invalid target" or "Out of range".
-    self:SetAttribute("unit", UnitExists("target") and "target" or "none")
-    self:SetAttribute("type", "item")
-    self:SetAttribute("item", self:GetAttribute("item" .. pick))
-]]):format(DEAD_ZONE * DEAD_ZONE)
+    -- The release runs "typerelease": press the runner's slot as a key down.
+    self:SetAttribute("typerelease", "macro")
+    self:SetAttribute("macrotext", "/click %s s" .. pick .. " 1")
+]]):format(DEAD_ZONE * DEAD_ZONE, RUNNER_NAME)
 
 -- Right-click while the ring is open dismisses it: the release then uses nothing.
 local CANCEL_SNIPPET = [[
@@ -97,20 +104,6 @@ end
 
 local function InBags(itemID)
     return itemID and C_Item.GetItemCount(itemID) > 0
-end
-
--- First bag slot holding the item, as "bag slot": the secure "item" action then calls
--- C_Container.UseContainerItem(bag, slot), the same call as right-clicking it in the bags.
--- (Using it by "item:ID" goes through UseItemByName, which fails on click-to-aim quest items.)
-local function BagSlotFor(itemID)
-    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            if C_Container.GetContainerItemID(bag, slot) == itemID then
-                return bag .. " " .. slot
-            end
-        end
-    end
-    return nil
 end
 
 local function QuestItemForLogIndex(index)
@@ -482,9 +475,20 @@ function Rings:CreateButton()
     button:SetPoint("CENTER")
     button:EnableMouse(false)
     button:RegisterForClicks("AnyDown", "AnyUp")
-    -- The item is used on the release, whatever ActionButtonUseKeyDown says.
-    button:SetAttribute("useOnKeyDown", false)
+    -- Press and hold: the press does nothing (its "type" stays empty and the snippet stops it),
+    -- the release runs "typerelease", set by the snippet to the runner macro.
+    button:SetAttribute("pressAndHoldAction", 1)
     button:SetAttribute("count", 0)
+
+    -- The runner: pressed as a key down by "/click BOLTRingRunner sN 1", it uses slot N's action
+    -- from its "type-sN", "item-sN", ... attributes (written by SetSlotAction).
+    -- No parent and never hidden, like OPie's: hiding the UI (Alt+Z) can't stop it, and having no
+    -- size it never takes the mouse.
+    local runner = CreateFrame("Button", RUNNER_NAME, nil, "SecureActionButtonTemplate")
+    runner:SetAttribute("pressAndHoldAction", 1)
+    runner:RegisterForClicks("AnyDown", "AnyUp")
+    runner:EnableMouse(false)
+    self.runner = runner
     button.OpenRing = function() self:OpenRing() end
     button.CloseRing = function() self:CloseRing() end
 
@@ -519,6 +523,26 @@ local function SameList(a, b)
     return true
 end
 
+-- A slot's action is a table of secure action attributes, as on any SecureActionButton:
+-- { type = "item", item = "item:123" }, { type = "spell", spell = 1234 },
+-- { type = "macro", macrotext = "/say hi" }. Unknown keys are ignored.
+local ACTION_KEYS = { "type", "item", "spell", "macro", "macrotext", "unit",
+    "checkselfcast", "checkfocuscast", "checkmouseovercast" }
+
+-- Items the way a bag click (and OPie) uses them: by item ID, your target when it fits, self
+-- cast and focus cast modifiers honoured, nothing forced.
+local function ItemAction(itemID)
+    return { type = "item", item = "item:" .. itemID, checkselfcast = true, checkfocuscast = true }
+end
+
+-- Writes slot N's action on the runner as "*key-sN" (any modifiers, button "sN"). Out of combat.
+function Rings:SetSlotAction(index, action)
+    local suffix = "-s" .. index
+    for _, key in ipairs(ACTION_KEYS) do
+        self.runner:SetAttribute("*" .. key .. suffix, action and action[key] or nil)
+    end
+end
+
 -- Attributes on a secure button can't change in combat: the list waits for combat to end.
 function Rings:Apply()
     self.refreshQueued = false
@@ -529,20 +553,13 @@ function Rings:Apply()
     self.pending = false
 
     local items = self.active and CollectQuestItems() or {}
-    -- Items can move between bag slots without the list changing: compare where they sit too.
-    local actions = {}
-    for index, itemID in ipairs(items) do
-        actions[index] = BagSlotFor(itemID) or ("item:" .. itemID)
-    end
-    if SameList(items, self.shownItems) and SameList(actions, self.shownActions) then return end
+    if SameList(items, self.shownItems) then return end
     self.shownItems = items
-    self.shownActions = actions
 
-    local button = self.button
     for index = 1, MAX_SLOTS do
-        button:SetAttribute("item" .. index, actions[index])
+        self:SetSlotAction(index, items[index] and ItemAction(items[index]) or nil)
     end
-    button:SetAttribute("count", #items)
+    self.button:SetAttribute("count", #items)
     self:LayoutSlots()
 end
 
@@ -564,7 +581,6 @@ end
 
 function Rings:OnInitialize()
     self.shownItems = {}
-    self.shownActions = {}
     self:CreateRing()
     self:CreateButton()
     self.eventFrame = CreateFrame("Frame")
