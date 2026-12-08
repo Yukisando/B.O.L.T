@@ -95,6 +95,20 @@ local function InBags(itemID)
     return itemID and C_Item.GetItemCount(itemID) > 0
 end
 
+-- First bag slot holding the item, as "bag slot": the secure "item" action then calls
+-- C_Container.UseContainerItem(bag, slot), the same call as right-clicking it in the bags.
+-- (Using it by "item:ID" goes through UseItemByName, which fails on click-to-aim quest items.)
+local function BagSlotFor(itemID)
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            if C_Container.GetContainerItemID(bag, slot) == itemID then
+                return bag .. " " .. slot
+            end
+        end
+    end
+    return nil
+end
+
 local function QuestItemForLogIndex(index)
     if not (index and GetQuestLogSpecialItemInfo) then return nil end
     return ItemIDFromLink(GetQuestLogSpecialItemInfo(index))
@@ -511,12 +525,18 @@ function Rings:Apply()
     self.pending = false
 
     local items = self.active and CollectQuestItems() or {}
-    if SameList(items, self.shownItems) then return end
+    -- Items can move between bag slots without the list changing: compare where they sit too.
+    local actions = {}
+    for index, itemID in ipairs(items) do
+        actions[index] = BagSlotFor(itemID) or ("item:" .. itemID)
+    end
+    if SameList(items, self.shownItems) and SameList(actions, self.shownActions) then return end
     self.shownItems = items
+    self.shownActions = actions
 
     local button = self.button
     for index = 1, MAX_SLOTS do
-        button:SetAttribute("item" .. index, items[index] and ("item:" .. items[index]) or nil)
+        button:SetAttribute("item" .. index, actions[index])
     end
     button:SetAttribute("count", #items)
     self:LayoutSlots()
@@ -540,6 +560,7 @@ end
 
 function Rings:OnInitialize()
     self.shownItems = {}
+    self.shownActions = {}
     self:CreateRing()
     self:CreateButton()
     self.eventFrame = CreateFrame("Frame")
