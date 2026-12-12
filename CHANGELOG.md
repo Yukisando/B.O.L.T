@@ -6,6 +6,13 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-56 (2026-12-12)
+
+- fix: your own chat lines in the Popups tab, chat stays hidden while you type
+- Popups chat tab: your side of the conversation is written there too (never as a popup): whispers you send, Battle.net ones included, as "To Thrall", and your party or guild lines.
+- Chat window: opening the input box no longer shows a chat tab on its own; the chat stays hidden while you type.
+- Sending a message shows the chat for a second, as if you hovered it, so you see your line go out.
+
 ## v8-55 (2026-12-08)
 
 - fix: Quest ring works with ground-targeted items, Popups tab keeps Battle.net whispers
