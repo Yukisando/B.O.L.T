@@ -24,8 +24,10 @@
 --   |# Bows 138 (+1)                      |
 --
 -- History tab (setting): every popup is also written as one line, with the time, in a docked chat
--- tab named "Popups", to read again after it fades. The tab gets nothing else (no chat groups or
--- channels). It is made once per character and kept by the game like any other tab; the Chat
+-- tab named "Popups", to read again after it fades. Your own side of those chats is written there
+-- too (never as a popup): your whispers, Battle.net ones included, as "To Thrall", and your
+-- party or guild lines. The tab gets nothing else (no chat groups or channels). It is made once
+-- per character and kept by the game like any other tab; the Chat
 -- module's history brings its last lines back after a reload. Amounts that add up on a popup
 -- (money, XP, rep, skill ups) are written one gain at a time.
 
@@ -234,8 +236,9 @@ local function BattleNetName(presenceID)
 end
 
 -- "[Whisper] Thrall: ready when you are", the name in class color and clickable when readable.
-local function LogChat(chatType, channel, sender, shown, guid, message, presenceID)
-    local cr, cg, cb = ChatColor(chatType)
+-- `to` marks a whisper you sent: "[Whisper] To Thrall: on my way", in the chat's sent color.
+local function LogChat(chatType, channel, sender, shown, guid, message, presenceID, to)
+    local cr, cg, cb = ChatColor(to and (chatType .. "_INFORM") or chatType)
     local r, g, b = ClassColor(guid)
     local name = shown or ""
     if chatType == "BN_WHISPER" then
@@ -244,8 +247,8 @@ local function LogChat(chatType, channel, sender, shown, guid, message, presence
         name = ("|Hplayer:%s|h%s|h"):format(sender, shown or sender)
     end
     local ok, text = pcall(function()
-        return Hex(cr, cg, cb) .. "[" .. channel.tag .. "]|r " .. Hex(r or cr, g or cg, b or cb) .. name
-            .. "|r: " .. (message or "")
+        return Hex(cr, cg, cb) .. "[" .. channel.tag .. "]|r " .. (to and "To " or "")
+            .. Hex(r or cr, g or cg, b or cb) .. name .. "|r: " .. (message or "")
     end)
     if ok then Log(text, cr, cg, cb) end
 end
@@ -396,17 +399,21 @@ Layout = function()
     end
 end
 
+-- Name: short (no realm) when it can be read, as given otherwise.
+local function ShortName(chatType, sender)
+    if sender and not IsSecret(sender) and chatType ~= "BN_WHISPER" and Ambiguate then
+        local ok, short = pcall(Ambiguate, sender, "short")
+        if ok and short then return short end
+    end
+    return sender
+end
+
 -- Puts the message on a popup: the newest one when it's the same person in the same chat,
 -- otherwise a new one on top.
 local function Push(chatType, channel, sender, guid, message, preview, presenceID)
     if not box then return end
 
-    -- Name: short (no realm) when it can be read, as given otherwise.
-    local shown = sender
-    if sender and not IsSecret(sender) and chatType ~= "BN_WHISPER" and Ambiguate then
-        local ok, short = pcall(Ambiguate, sender, "short")
-        if ok and short then shown = short end
-    end
+    local shown = ShortName(chatType, sender)
     if not preview then LogChat(chatType, channel, sender, shown, guid, message, presenceID) end
 
     local newest = toasts[1]
@@ -927,14 +934,27 @@ end
 
 function ChatPopups:OnChatEvent(event, message, sender, ...)
     local suffix = event:sub(10) -- strip "CHAT_MSG_"
+    -- A whisper you sent (WHISPER_INFORM, BN_WHISPER_INFORM): sender is who it went to.
+    local to = suffix:match("^(.+)_INFORM$")
+    if to then suffix = to end
     local channel = BY_EVENT[suffix]
     if not channel or not self:IsChannelEnabled(suffix) then return end
     local guid = select(10, ...) -- arg12
-    if IsMine(suffix, sender, guid) then return end
     -- Battle.net whispers: arg13 is the presence ID; the reply uses the name (arg2), the history
     -- tab reads the friend's BattleTag from the ID.
     local presenceID = select(11, ...)
     if IsSecret(presenceID) then presenceID = nil end
+    -- Your own lines go to the history tab only, never as a popup.
+    if to then
+        LogChat(suffix, channel, sender, ShortName(suffix, sender), guid, message, presenceID, true)
+        return
+    end
+    if IsMine(suffix, sender, guid) then
+        if IsSecret(guid) or not guid then guid = UnitGUID("player") end
+        local name = (sender and not IsSecret(sender)) and sender or UnitName("player")
+        LogChat(suffix, channel, name, ShortName(suffix, name), guid, message, presenceID)
+        return
+    end
     Push(suffix, channel, sender, guid, message, nil, presenceID)
 end
 
@@ -971,6 +991,9 @@ function ChatPopups:OnEnable()
     for _, channel in ipairs(self.CHANNEL_TYPES) do
         self.eventFrame:RegisterEvent("CHAT_MSG_" .. channel.event)
     end
+    -- Whispers you send, for the history tab.
+    pcall(self.eventFrame.RegisterEvent, self.eventFrame, "CHAT_MSG_WHISPER_INFORM")
+    pcall(self.eventFrame.RegisterEvent, self.eventFrame, "CHAT_MSG_BN_WHISPER_INFORM")
     for _, event in ipairs(INFO_EVENTS) do
         -- Not every event exists on every client (the learned-spell one was renamed in 11.0).
         pcall(self.infoFrame.RegisterEvent, self.infoFrame, event)

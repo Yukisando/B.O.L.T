@@ -10,7 +10,8 @@
 --     scroll-to-bottom arrows sit inside the frame's corner.
 --   * Text size (down to 8, below the tab menu's 12) and room between lines, for every window.
 --   * Text on hover only: the messages themselves show only while the mouse is over the chat
---     or you type (new messages pop up through ChatPopups instead).
+--     (new messages pop up through ChatPopups instead). Typing leaves the window hidden; sending
+--     a message shows it for a second, as if hovered, so you see your line go out.
 --   * Chat buttons (menu, channels, voice, social) hidden. Emotes and languages are still typed.
 --   * Input box on top: above the tab boxes instead of under the window.
 --   * History: the last lines of each tab come back after a reload or login, a little dimmed.
@@ -646,13 +647,45 @@ local function ResetText(chatFrame)
     if chatFrame.FontStringContainer then chatFrame.FontStringContainer:SetAlpha(1) end
 end
 
--- Panel, tabs and text fade in together as soon as the mouse is over the chat (or you type).
+-- Sending a message from the input box shows the chat for a moment, like a short hover.
+local FLASH = 1 -- seconds
+local flashUntil, flashFrame = 0, nil
+local typedAt = 0 -- last time the input box had focus
+local TYPING_LINGER = 3 -- Blizzard's own fade-in outlasts the input box by a moment
+
+local function OnSend()
+    if not Chat.IsTyping() then return end -- sent by an addon or a macro, not typed
+    local get = (ChatFrameUtil and ChatFrameUtil.GetActiveWindow) or ChatEdit_GetActiveWindow
+    local ok, editBox = pcall(get)
+    flashUntil = GetTime() + FLASH
+    flashFrame = ok and editBox and editBox.chatFrame or nil
+end
+
+local function HookSends()
+    if C_ChatInfo and C_ChatInfo.SendChatMessage then
+        hooksecurefunc(C_ChatInfo, "SendChatMessage", OnSend)
+    end
+    if SendChatMessage and SendChatMessage ~= (C_ChatInfo and C_ChatInfo.SendChatMessage) then
+        hooksecurefunc("SendChatMessage", OnSend)
+    end
+    if C_BattleNet and C_BattleNet.SendWhisper then hooksecurefunc(C_BattleNet, "SendWhisper", OnSend) end
+    if BNSendWhisper and BNSendWhisper ~= (C_BattleNet and C_BattleNet.SendWhisper) then
+        hooksecurefunc("BNSendWhisper", OnSend)
+    end
+end
+
+-- Panel, tabs and text fade in together as soon as the mouse is over the chat (or a message
+-- was just sent). Typing alone shows nothing: the input box stands on its own.
 local driver = CreateFrame("Frame")
 driver:Hide()
 driver:SetScript("OnUpdate", function(_, elapsed)
-    local typing = Chat.IsTyping()
+    local flashing = GetTime() < flashUntil
+    -- Blizzard fades the window in when the input box opens (hasBeenFaded) and keeps it a moment
+    -- after: ignored then, so typing (or Escape) shows nothing.
+    if Chat.IsTyping() then typedAt = GetTime() end
+    local typing = GetTime() - typedAt < TYPING_LINGER
     -- Docked windows share one spot: hovering any of them (or a docked tab) shows them all.
-    local dockHovered = false
+    local dockHovered = flashing and (not flashFrame or flashFrame.isDocked) or false
     for chatFrame in pairs(styled) do
         if chatFrame.isDocked and Hovered(chatFrame) then dockHovered = true break end
     end
@@ -663,9 +696,9 @@ driver:SetScript("OnUpdate", function(_, elapsed)
 
     for chatFrame in pairs(styled) do
         local panel = panels[chatFrame]
-        local shown = chatFrame.hasBeenFaded
+        local shown = (chatFrame.hasBeenFaded and not typing)
             or (chatFrame.isDocked and dockHovered) or Hovered(chatFrame)
-            or (typing and chatFrame == SELECTED_CHAT_FRAME)
+            or (flashing and chatFrame == flashFrame)
         local before = fade[chatFrame] or 0
         -- Measured again every so often while it shows.
         if (shown or before > 0) and chatFrame:IsVisible() then
@@ -973,6 +1006,7 @@ function Chat:OnInitialize()
     if FCF_OpenTemporaryWindow then hooksecurefunc("FCF_OpenTemporaryWindow", OnNewWindow) end
     if FCF_OpenNewWindow then hooksecurefunc("FCF_OpenNewWindow", OnNewWindow) end
     AddTabMenuEntry()
+    HookSends()
     SLASH_BOLTCOPYCHAT1 = "/copychat"
     SlashCmdList.BOLTCOPYCHAT = function() Chat:ShowCopy() end
 end
