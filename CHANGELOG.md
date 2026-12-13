@@ -6,6 +6,14 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-57 (2026-12-13)
+
+- feat: clickable names in the Popups tab, friends coming online as a popup
+- Names in the Popups tab carry Blizzard's player link with the line ID
+- (right-click menu and report work), and Battle.net whispers now get a
+- BNplayer link. Chat history keeps those lines by saving the link's text.
+- New info popup: friends (Battle.net or character) coming online, on by default.
+
 ## v8-56 (2026-12-12)
 
 - fix: your own chat lines in the Popups tab, chat stays hidden while you type
