@@ -874,8 +874,12 @@ function Chat:SaveHistory()
             if ok and type(count) == "number" then
                 for index = math.max(1, count - HISTORY_LINES + 1), count do
                     local okInfo, message, r, g, b = pcall(chatFrame.GetMessageInfo, chatFrame, index)
+                    local original = okInfo and restored[i] and not IsSecret(message) and restored[i][message]
+                    -- A Battle.net name link only works this session: keep its plain text.
+                    if okInfo and type(message) == "string" and not IsSecret(message) then
+                        message = message:gsub("|HBNplayer:.-|h(.-)|h", "%1")
+                    end
                     if okInfo and Keepable(message) then
-                        local original = restored[i] and restored[i][message]
                         if original then r, g, b = original[1], original[2], original[3] end
                         if IsSecret(r) or IsSecret(g) or IsSecret(b) then r, g, b = 1, 1, 1 end
                         table.insert(lines, { message, r or 1, g or 1, b or 1 })

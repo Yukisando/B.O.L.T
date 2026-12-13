@@ -17,14 +17,16 @@
 -- FontString:SetText, never compared or cut, so those popups never merge.
 --
 -- Info popups share the box: a thin one-line strip (icon, coloured edge, text) for skill ups,
--- your pet learning an ability, level ups, money, reputation, experience and new spells. Each
+-- your pet learning an ability, level ups, money, reputation, experience, new spells and friends
+-- (Battle.net or character) coming online. Each
 -- kind is its own setting. Money and experience add up into one strip while it is on screen,
 -- skill ups and reputation per skill or faction. They are always click-through.
 --
 --   |# Bows 138 (+1)                      |
 --
 -- History tab (setting): every popup is also written as one line, with the time, in a docked chat
--- tab named "Popups", to read again after it fades. Your own side of those chats is written there
+-- tab named "Popups", to read again after it fades. Names there are links like in any chat tab
+-- (left-click whispers, right-click opens the player menu), Battle.net friends included. Your own side of those chats is written there
 -- too (never as a popup): your whispers, Battle.net ones included, as "To Thrall", and your
 -- party or guild lines. The tab gets nothing else (no chat groups or channels). It is made once
 -- per character and kept by the game like any other tab; the Chat
@@ -89,6 +91,7 @@ ChatPopups.INFO_TYPES = {
     { key = "rep", label = "Reputation" },
     { key = "xp", label = "Experience" },
     { key = "spell", label = "New spells" },
+    { key = "friend", label = "Friends coming online" },
 }
 
 local function IsSecret(value) return BOLT.IsSecret(value) end
@@ -235,21 +238,40 @@ local function BattleNetName(presenceID)
     end
 end
 
--- "[Whisper] Thrall: ready when you are", the name in class color and clickable when readable.
+-- The same links Blizzard's chat puts on names: left-click whispers, right-click opens the
+-- player menu (report included, through the line ID). A Battle.net link holds the session-only
+-- name the whisper needs; the Chat module's history saves those lines with the link taken off.
+local function PlayerLink(sender, shown, lineID, chatType)
+    return "|Hplayer:" .. sender .. ":" .. lineID .. ":" .. chatType .. ":|h" .. shown .. "|h"
+end
+
+local function BattleNetLink(sender, presenceID, shown, lineID, chatType)
+    return "|HBNplayer:" .. sender .. ":" .. presenceID .. ":" .. lineID .. ":" .. chatType .. ":|h" .. shown .. "|h"
+end
+
+-- "[Whisper] Thrall: ready when you are", the name in class color and clickable.
 -- `to` marks a whisper you sent: "[Whisper] To Thrall: on my way", in the chat's sent color.
-local function LogChat(chatType, channel, sender, shown, guid, message, presenceID, to)
+local function LogChat(chatType, channel, sender, shown, guid, message, presenceID, to, lineID)
     local cr, cg, cb = ChatColor(to and (chatType .. "_INFORM") or chatType)
     local r, g, b = ClassColor(guid)
-    local name = shown or ""
-    if chatType == "BN_WHISPER" then
-        name = BattleNetName(presenceID) or "Battle.net friend"
-    elseif sender and not IsSecret(sender) then
-        name = ("|Hplayer:%s|h%s|h"):format(sender, shown or sender)
-    end
-    local ok, text = pcall(function()
+    lineID = (lineID and not IsSecret(lineID)) and tostring(lineID) or "0"
+    local linkType = to and (chatType .. "_INFORM") or chatType
+    local plain = chatType == "BN_WHISPER" and (BattleNetName(presenceID) or "Battle.net friend") or nil
+    local function Line(name)
         return Hex(cr, cg, cb) .. "[" .. channel.tag .. "]|r " .. (to and "To " or "")
             .. Hex(r or cr, g or cg, b or cb) .. name .. "|r: " .. (message or "")
+    end
+    -- In instances the sender can be a secret value: the link is still built (the game takes
+    -- secret text in a chat line), and if it can't be, the line goes in without one.
+    local ok, text = pcall(function()
+        if plain then
+            if sender and presenceID then return Line(BattleNetLink(sender, presenceID, plain, lineID, linkType)) end
+            return Line(plain)
+        end
+        if sender then return Line(PlayerLink(sender, shown or sender, lineID, linkType)) end
+        return Line(shown or "")
     end)
+    if not ok then ok, text = pcall(Line, plain or shown or "") end
     if ok then Log(text, cr, cg, cb) end
 end
 
@@ -410,11 +432,11 @@ end
 
 -- Puts the message on a popup: the newest one when it's the same person in the same chat,
 -- otherwise a new one on top.
-local function Push(chatType, channel, sender, guid, message, preview, presenceID)
+local function Push(chatType, channel, sender, guid, message, preview, presenceID, lineID)
     if not box then return end
 
     local shown = ShortName(chatType, sender)
-    if not preview then LogChat(chatType, channel, sender, shown, guid, message, presenceID) end
+    if not preview then LogChat(chatType, channel, sender, shown, guid, message, presenceID, nil, lineID) end
 
     local newest = toasts[1]
     local canMerge = not preview and sender and not IsSecret(sender) and not IsSecret(message)
@@ -641,6 +663,7 @@ local COLORS = {
     repDown = { 0.9, 0.3, 0.25 },
     xp = { 0.65, 0.45, 1 },
     spell = { 1, 0.9, 0.6 },
+    friend = { 0.51, 0.77, 1 },
 }
 local ICONS = {
     skill = "Interface\\Icons\\INV_Misc_Book_09",
@@ -648,6 +671,8 @@ local ICONS = {
     money = "Interface\\Icons\\INV_Misc_Coin_01",
     rep = "Interface\\Icons\\INV_Scroll_03",
     xp = "Interface\\Icons\\Spell_Holy_SurgeOfLight",
+    friend = "Interface\\Icons\\Achievement_GuildPerk_EverybodysFriend",
+    bnet = "Interface\\FriendsFrame\\Battlenet-Battleneticon",
 }
 local GREEN, RED, GREY = "|cff40ff40", "|cffff5040", "|cffa0a0a0"
 
@@ -696,6 +721,7 @@ local SKILL_PATTERN = PatternFrom(SKILL_RANK_UP)
 local REP_UP = PatternFrom(FACTION_STANDING_INCREASED)
 local REP_DOWN = PatternFrom(FACTION_STANDING_DECREASED)
 local PET_LEARN = { PatternFrom(ERR_PET_LEARN_ABILITY_S), PatternFrom(ERR_PET_LEARN_SPELL_S) }
+local FRIEND_ONLINE = PatternFrom(ERR_FRIEND_ONLINE_SS) -- "|Hplayer:%s|h[%s]|h has come online."
 
 local function Readable(message)
     return type(message) == "string" and not IsSecret(message)
@@ -855,6 +881,68 @@ local function OnXP()
         ("+%s XP %s(%d%% of level %d)|r"):format(Number(delta), GREY, percent, level))
 end
 
+-- Friends coming online: Battle.net friends (BN_FRIEND_ACCOUNT_ONLINE) and character friends
+-- (the system line, which guild members get too: only names on the friends list count).
+-- Someone on both lists shows once. The first seconds after a login or reload are skipped, in
+-- case the game reports friends who were already online.
+local friendQuietUntil = 0
+local friendShown = {} -- [lowercase name] = GetTime()
+
+local function FriendSeen(...)
+    local now, seen = GetTime(), false
+    for i = 1, select("#", ...) do
+        local name = select(i, ...)
+        if type(name) == "string" and name ~= "" then
+            name = name:lower()
+            if friendShown[name] and now - friendShown[name] < 10 then seen = true end
+            friendShown[name] = now
+        end
+    end
+    return seen
+end
+
+local function IsCharacterFriend(name)
+    if not (C_FriendList and C_FriendList.GetFriendInfo) then return false end
+    local short = Ambiguate and Ambiguate(name, "none") or name
+    for _, candidate in ipairs({ name, short }) do
+        local ok, info = pcall(C_FriendList.GetFriendInfo, candidate)
+        if ok and info then return true end
+    end
+    return false
+end
+
+local function OnFriendSystem(message)
+    if not (FRIEND_ONLINE and Readable(message)) or GetTime() < friendQuietUntil then return end
+    local sender, shown = message:match(FRIEND_ONLINE)
+    if not sender or not IsCharacterFriend(sender) then return end
+    local short = Ambiguate and Ambiguate(sender, "short") or shown
+    if FriendSeen(short) then return end
+    local white = "|cffffffff"
+    PushInfo("friend:" .. short, COLORS.friend, ICONS.friend, white .. short .. "|r is online", nil, nil,
+        white .. "|Hplayer:" .. sender .. "|h" .. short .. "|h|r is online")
+end
+
+local function OnBattleNetOnline(accountID, isCompanionApp)
+    if not accountID or IsSecret(accountID) or isCompanionApp or GetTime() < friendQuietUntil then return end
+    if not (C_BattleNet and C_BattleNet.GetAccountInfoByID) then return end
+    local ok, info = pcall(C_BattleNet.GetAccountInfoByID, accountID)
+    if not ok or type(info) ~= "table" then return end
+    local name = BattleNetName(accountID)
+    if not name then return end
+    local game = info.gameAccountInfo
+    local character = game and game.characterName
+    if type(character) ~= "string" or IsSecret(character) or character == "" then character = nil end
+    if FriendSeen(name, character) then return end
+    local blue = "|cff82c5ff"
+    local label = character and (name .. " (" .. character .. ")") or name
+    local logText = blue .. label .. "|r is online"
+    local token = info.accountName
+    if type(token) == "string" and not IsSecret(token) and token ~= "" then
+        logText = blue .. BattleNetLink(token, accountID, label, "0", "BN_WHISPER") .. "|r is online"
+    end
+    PushInfo("friend:" .. name, COLORS.friend, ICONS.bnet, blue .. label .. "|r is online", nil, nil, logText)
+end
+
 local function OnLevelUp(level)
     if not ChatPopups:IsInfoEnabled("level") then return end
     PushInfo("level", COLORS.level, ICONS.level, ("|cffffd100Level %s reached!|r"):format(tostring(level)))
@@ -880,9 +968,14 @@ function ChatPopups:OnInfoEvent(event, ...)
         if self:IsInfoEnabled("rep") then OnFaction(...) end
     elseif event == "CHAT_MSG_SYSTEM" then
         if self:IsInfoEnabled("pet") then OnSystem(...) end
+        if self:IsInfoEnabled("friend") then OnFriendSystem(...) end
+    elseif event == "BN_FRIEND_ACCOUNT_ONLINE" then
+        if self:IsInfoEnabled("friend") then OnBattleNetOnline(...) end
     elseif event == "LEARNED_SPELL_IN_TAB" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
         OnSpellLearned(...)
     elseif event == "PLAYER_ENTERING_WORLD" then
+        local isLogin, isReload = ...
+        if isLogin or isReload then friendQuietUntil = GetTime() + 10 end
         SnapshotPlayer()
         QueuePetCheck()
         C_Timer.After(1, SetUpHistoryTab) -- after Blizzard has set up its chat windows
@@ -896,7 +989,7 @@ end
 local INFO_EVENTS = {
     "PLAYER_MONEY", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
     "CHAT_MSG_SKILL", "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_SYSTEM",
-    "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE",
+    "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE", "BN_FRIEND_ACCOUNT_ONLINE",
     "PET_BAR_UPDATE", "SPELLS_CHANGED", "UNIT_PET",
 }
 
@@ -944,18 +1037,19 @@ function ChatPopups:OnChatEvent(event, message, sender, ...)
     -- tab reads the friend's BattleTag from the ID.
     local presenceID = select(11, ...)
     if IsSecret(presenceID) then presenceID = nil end
+    local lineID = select(9, ...) -- arg11, for the name link's report option
     -- Your own lines go to the history tab only, never as a popup.
     if to then
-        LogChat(suffix, channel, sender, ShortName(suffix, sender), guid, message, presenceID, true)
+        LogChat(suffix, channel, sender, ShortName(suffix, sender), guid, message, presenceID, true, lineID)
         return
     end
     if IsMine(suffix, sender, guid) then
         if IsSecret(guid) or not guid then guid = UnitGUID("player") end
         local name = (sender and not IsSecret(sender)) and sender or UnitName("player")
-        LogChat(suffix, channel, name, ShortName(suffix, name), guid, message, presenceID)
+        LogChat(suffix, channel, name, ShortName(suffix, name), guid, message, presenceID, nil, lineID)
         return
     end
-    Push(suffix, channel, sender, guid, message, nil, presenceID)
+    Push(suffix, channel, sender, guid, message, nil, presenceID, lineID)
 end
 
 function ChatPopups:OnInitialize()

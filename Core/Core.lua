@@ -130,7 +130,7 @@ BOLT.defaults = {
             historyTab = true,   -- a "Popups" chat tab keeps every popup to read again
             channels = { WHISPER = true, BN_WHISPER = true, PARTY = true, PARTY_LEADER = true, GUILD = true },
             -- thin one-line info popups in the same box
-            info = { skill = true, pet = true, level = true, money = true, rep = true, xp = true, spell = true },
+            info = { skill = true, pet = true, level = true, money = true, rep = true, xp = true, spell = true, friend = true },
         },
         soundMuter = {
             mutedSoundIDs = {},
