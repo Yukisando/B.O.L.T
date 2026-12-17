@@ -130,7 +130,7 @@ Blizzard's health and power bars under your character, made into a complete mini
 - **Auto Rep Switch**: the reputation bar follows the faction you just gained rep with.
 - **Mail Address Book**: at a mailbox your bags open, and the last 5 characters you mailed are one click away.
 - **Saved Instances**: your dungeon and raid lockouts. `/boltsaved`
-- **Smart Teleport** (**Retail**): every teleport you own for the zone you're viewing, under the World Map.
+- **Smart Teleport** (**Retail**): every teleport you own for the zone you're viewing, under the World Map; mages shift-click a city for its portal.
 
 ### Social
 

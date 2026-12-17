@@ -10,34 +10,35 @@ local SmartTeleport = {
 -- ────────────────────────────────────────────────────────────────────────────
 -- Static teleport dataset
 -- Each entry: name, mapID (destination zone), x/y (normalised 0-1),
---             spellIDs = {}, itemIDs = {}
+--             spellIDs = {}, itemIDs = {},
+--             portalIDs = {} (mage portals, cast with shift-click)
 -- ────────────────────────────────────────────────────────────────────────────
 SmartTeleport.TeleportData = {
     -- ── Alliance Capitals ──────────────────────────────────────────────
-    { name = "Stormwind",         mapID = 84,   x = 0.49, y = 0.87, spellIDs = {3561, 10059},  itemIDs = {} },
-    { name = "Ironforge",         mapID = 87,   x = 0.47, y = 0.86, spellIDs = {3562, 11416},  itemIDs = {} },
-    { name = "Darnassus",         mapID = 89,   x = 0.44, y = 0.78, spellIDs = {3565, 11419},  itemIDs = {} },
-    { name = "Exodar",            mapID = 103,  x = 0.48, y = 0.63, spellIDs = {32271, 32266}, itemIDs = {} },
+    { name = "Stormwind",         mapID = 84,   x = 0.49, y = 0.87, spellIDs = {3561},  portalIDs = {10059}, itemIDs = {} },
+    { name = "Ironforge",         mapID = 87,   x = 0.47, y = 0.86, spellIDs = {3562},  portalIDs = {11416}, itemIDs = {} },
+    { name = "Darnassus",         mapID = 89,   x = 0.44, y = 0.78, spellIDs = {3565},  portalIDs = {11419}, itemIDs = {} },
+    { name = "Exodar",            mapID = 103,  x = 0.48, y = 0.63, spellIDs = {32271}, portalIDs = {32266}, itemIDs = {} },
 
     -- ── Horde Capitals ─────────────────────────────────────────────────
-    { name = "Orgrimmar",         mapID = 85,   x = 0.45, y = 0.63, spellIDs = {3567, 11417},  itemIDs = {} },
-    { name = "Thunder Bluff",     mapID = 88,   x = 0.47, y = 0.49, spellIDs = {3566, 11420},  itemIDs = {} },
-    { name = "Undercity",         mapID = 90,   x = 0.66, y = 0.38, spellIDs = {3563, 11418},  itemIDs = {} },
-    { name = "Silvermoon",        mapID = 2393, x = 0.58, y = 0.19, spellIDs = {32272, 32267, 1259190, 1259194}, itemIDs = {} },
+    { name = "Orgrimmar",         mapID = 85,   x = 0.45, y = 0.63, spellIDs = {3567},  portalIDs = {11417}, itemIDs = {} },
+    { name = "Thunder Bluff",     mapID = 88,   x = 0.47, y = 0.49, spellIDs = {3566},  portalIDs = {11420}, itemIDs = {} },
+    { name = "Undercity",         mapID = 90,   x = 0.66, y = 0.38, spellIDs = {3563},  portalIDs = {11418}, itemIDs = {} },
+    { name = "Silvermoon",        mapID = 2393, x = 0.58, y = 0.19, spellIDs = {32272, 1259190, 1259194}, portalIDs = {32267}, itemIDs = {} },
 
     -- ── Neutral / Expansion Hubs ───────────────────────────────────────
-    { name = "Shattrath",         mapID = 111,  x = 0.51, y = 0.42, spellIDs = {33690, 35715}, itemIDs = {} },
-    { name = "Dalaran (Northrend)", mapID = 125, x = 0.50, y = 0.50, spellIDs = {53140, 53142}, itemIDs = {} },
-    { name = "Dalaran (Broken Isles)", mapID = 627, x = 0.50, y = 0.50, spellIDs = {224869, 224871}, itemIDs = {} },
-    { name = "Shrine of Two Moons",   mapID = 391, x = 0.74, y = 0.43, spellIDs = {132627},  itemIDs = {} },
-    { name = "Shrine of Seven Stars",  mapID = 393, x = 0.85, y = 0.63, spellIDs = {132621},  itemIDs = {} },
-    { name = "Warspear",          mapID = 624,  x = 0.52, y = 0.47, spellIDs = {176244},      itemIDs = {} },
-    { name = "Stormshield",       mapID = 622,  x = 0.36, y = 0.50, spellIDs = {176248},      itemIDs = {} },
-    { name = "Boralus",           mapID = 1161, x = 0.70, y = 0.15, spellIDs = {281403, 281400}, itemIDs = {} },
-    { name = "Dazar'alor",        mapID = 1165, x = 0.40, y = 0.12, spellIDs = {281404, 281402}, itemIDs = {} },
-    { name = "Oribos",            mapID = 1670, x = 0.50, y = 0.50, spellIDs = {344587},      itemIDs = {} },
-    { name = "Valdrakken",        mapID = 2112, x = 0.58, y = 0.35, spellIDs = {395277},      itemIDs = {} },
-    { name = "Dornogal",          mapID = 2339, x = 0.47, y = 0.60, spellIDs = {446540},      itemIDs = {} },
+    { name = "Shattrath",         mapID = 111,  x = 0.51, y = 0.42, spellIDs = {33690, 35715}, portalIDs = {33691, 35717}, itemIDs = {} },
+    { name = "Dalaran (Northrend)", mapID = 125, x = 0.50, y = 0.50, spellIDs = {53140}, portalIDs = {53142}, itemIDs = {} },
+    { name = "Dalaran (Broken Isles)", mapID = 627, x = 0.50, y = 0.50, spellIDs = {224869}, portalIDs = {224871}, itemIDs = {} },
+    { name = "Shrine of Two Moons",   mapID = 391, x = 0.74, y = 0.43, spellIDs = {132627}, portalIDs = {132626}, itemIDs = {} },
+    { name = "Shrine of Seven Stars",  mapID = 393, x = 0.85, y = 0.63, spellIDs = {132621}, portalIDs = {132620}, itemIDs = {} },
+    { name = "Warspear",          mapID = 624,  x = 0.52, y = 0.47, spellIDs = {176242}, portalIDs = {176244}, itemIDs = {} },
+    { name = "Stormshield",       mapID = 622,  x = 0.36, y = 0.50, spellIDs = {176248}, portalIDs = {176246}, itemIDs = {} },
+    { name = "Boralus",           mapID = 1161, x = 0.70, y = 0.15, spellIDs = {281403}, portalIDs = {281400}, itemIDs = {} },
+    { name = "Dazar'alor",        mapID = 1165, x = 0.40, y = 0.12, spellIDs = {281404}, portalIDs = {281402}, itemIDs = {} },
+    { name = "Oribos",            mapID = 1670, x = 0.50, y = 0.50, spellIDs = {344587}, portalIDs = {344597}, itemIDs = {} },
+    { name = "Valdrakken",        mapID = 2112, x = 0.58, y = 0.35, spellIDs = {395277}, portalIDs = {395289}, itemIDs = {} },
+    { name = "Dornogal",          mapID = 2339, x = 0.47, y = 0.60, spellIDs = {446540}, portalIDs = {446534}, itemIDs = {} },
 
     -- ── Class / Special ────────────────────────────────────────────────
     { name = "Hall of the Guardian (Mage)", mapID = 735, x = 0.50, y = 0.50, spellIDs = {193759}, itemIDs = {} },
@@ -172,6 +173,14 @@ local function GetUsableAction(entry)
     for _, itemID in ipairs(entry.itemIDs) do
         if PlayerHasToy(itemID) then return "toy", itemID end
         if C_Item.GetItemCount(itemID) > 0 then return "item", itemID end
+    end
+    return nil
+end
+
+-- Returns the first known portal of an entry, cast with shift-click.
+local function GetKnownPortal(entry)
+    for _, spellID in ipairs(entry.portalIDs or {}) do
+        if C_SpellBook.IsSpellKnown(spellID) then return spellID end
     end
     return nil
 end
@@ -336,6 +345,10 @@ local function CreateEntryButton(index)
         else
             GameTooltip:SetText(self.entryName or "Teleport", 1, 1, 1)
         end
+        if self.portalID then
+            local portalName = C_Spell.GetSpellName(self.portalID) or "Portal"
+            GameTooltip:AddLine("Shift-click: " .. portalName, GREEN_FONT_COLOR:GetRGB())
+        end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
@@ -401,6 +414,10 @@ function SmartTeleport:RefreshDrawer()
             button:SetAttribute("spell", actionType == "spell" and actionID or nil)
             button:SetAttribute("toy", actionType == "toy" and actionID or nil)
             button:SetAttribute("item", actionType == "item" and ("item:" .. actionID) or nil)
+            local portalID = GetKnownPortal(entry)
+            button.portalID = portalID
+            button:SetAttribute("shift-type*", portalID and "spell" or nil)
+            button:SetAttribute("shift-spell*", portalID)
             UpdateButtonCooldown(button)
             button:Show()
         elseif button then
