@@ -6,6 +6,13 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-58 (2026-12-17)
+
+- feat: shift-click a city in the teleport bar to cast its portal
+- Mage city entries now list their portals apart from their teleports.
+- Shift-click casts the portal when you know it, and the tooltip says so.
+- Warspear pointed at its portal (176244) instead of its teleport (176242).
+
 ## v8-57 (2026-12-13)
 
 - feat: clickable names in the Popups tab, friends coming online as a popup
