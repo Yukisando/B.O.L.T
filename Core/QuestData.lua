@@ -41,6 +41,20 @@ end
 
 local function QuestField(field, id) return lib and Read(lib.Quest, field, id) end
 
+-- QuestieDB's number fields read 0 when empty, never nil (its src/meta/normalize.lua).
+local function QuestNumber(field, id)
+    local value = QuestField(field, id)
+    if type(value) == "number" and value ~= 0 then return value end
+end
+
+-- Race masks can carry a bit above 32 (4294967373 = Alliance races + 2^32); WoW's bit library
+-- works on 32 bits, so only the low 32 are compared.
+local function Mask(value)
+    if type(value) ~= "number" or value <= 0 then return nil end
+    value = value % 4294967296
+    return value > 0 and value or nil
+end
+
 ---------------------------------------------------------------------------
 -- Who can take a quest
 ---------------------------------------------------------------------------
@@ -63,10 +77,10 @@ function QuestData:IsForPlayer(questID)
     if cached ~= nil then return cached end
     PlayerBits()
     local ok = QuestField("name", questID) ~= nil
-    local races = QuestField("requiredRaces", questID)
-    if ok and type(races) == "number" and races > 0 and raceBit > 0 and bit.band(races, raceBit) == 0 then ok = false end
-    local classes = QuestField("requiredClasses", questID)
-    if ok and type(classes) == "number" and classes > 0 and classBit > 0 and bit.band(classes, classBit) == 0 then ok = false end
+    local races = Mask(QuestField("requiredRaces", questID))
+    if ok and races and raceBit > 0 and bit.band(races, raceBit) == 0 then ok = false end
+    local classes = Mask(QuestField("requiredClasses", questID))
+    if ok and classes and classBit > 0 and bit.band(classes, classBit) == 0 then ok = false end
     forPlayer[questID] = ok
     return ok
 end
@@ -78,7 +92,7 @@ function QuestData:QuestName(questID)
 end
 
 function QuestData:QuestLevel(questID)
-    return QuestField("questLevel", questID) or 0
+    return QuestNumber("questLevel", questID) or 0
 end
 
 ---------------------------------------------------------------------------
@@ -259,7 +273,7 @@ end
 local function Usable(id)
     if not (Mine(id) or QuestData:IsForPlayer(id)) then return false end
     -- Breadcrumbs are optional detours, not steps.
-    return QuestField("breadcrumbForQuestId", id) == nil
+    return QuestNumber("breadcrumbForQuestId", id) == nil
 end
 
 local function Before(id)
@@ -279,7 +293,7 @@ local function After(id)
         if n and n ~= id and not seen[n] and Usable(n) then seen[n] = true; out[#out + 1] = n end
     end
     for _, n in ipairs(successors and successors[id] or {}) do Add(n) end
-    Add(QuestField("nextQuestInChain", id))
+    Add(QuestNumber("nextQuestInChain", id))
     return out
 end
 
@@ -408,8 +422,8 @@ function QuestData:QuestItems(questID)
             if type(entry[3]) == "number" then items[#items + 1] = entry[3] end
         end
     end
-    local source = QuestField("sourceItemId", questID)
-    if type(source) == "number" and source > 0 then items[#items + 1] = source end
+    local source = QuestNumber("sourceItemId", questID)
+    if source then items[#items + 1] = source end
     for _, id in ipairs(QuestField("requiredSourceItems", questID) or {}) do items[#items + 1] = id end
     return items
 end
@@ -419,5 +433,5 @@ function QuestData:ItemQuests(itemID)
     if not self:Lib() then return nil, nil end
     local related = Read(lib.Item, "relatedQuests", itemID)
     local starts = Read(lib.Item, "startQuest", itemID)
-    return type(related) == "table" and related or nil, type(starts) == "number" and starts > 0 and starts or nil
+    return type(related) == "table" and next(related) and related or nil, type(starts) == "number" and starts > 0 and starts or nil
 end
