@@ -12,6 +12,9 @@
 -- Blizzard re-anchors its minimap pieces on its own (Edit Mode, mail arriving, the landing page
 -- changing), so every placed frame keeps a SetPoint hook that puts it back. None of these
 -- frames are protected, so placing them also works in combat.
+--
+-- The zoom you pick (mouse wheel or +/-) is saved and put back after every loading screen; the
+-- game sets it back to fully zoomed out there. Only your own zooming is saved, not the game's.
 
 local ADDON_NAME, BOLT = ...
 local NativeArt = BOLT.NativeArt
@@ -26,7 +29,6 @@ local BAR = 24          -- bar thickness
 local SLOT = 16         -- largest side of a button inside the button bar
 local SPACING = 4       -- between buttons, and from a bar's ends
 local GAP = 2           -- between the map frame and a bar, or two bars
-local ZOOM_RESET = 20   -- seconds before a zoomed-in map zooms back out
 local IDLE_ALPHA = 0.5  -- coordinates and day/night dial while the map isn't hovered
 local DIEL_SCALE = 0.65 -- Forever's day/night dial, shrunk to sit in the map's corner
 local CORNER_X, CORNER_Y = 6, 3 -- coordinates and speed, from the map's bottom corners
@@ -803,9 +805,21 @@ local function ApplyMask()
     end
 end
 
+local function SaveZoom()
+    if SquareMinimap.active then BOLT:SetConfig(Minimap:GetZoom(), "minimap", "zoom") end
+end
+
+local function RestoreZoom()
+    local zoom = Cfg("zoom")
+    if not (SquareMinimap.active and type(zoom) == "number") then return end
+    zoom = math.max(0, math.min(Minimap:GetZoomLevels() - 1, zoom))
+    if Minimap:GetZoom() ~= zoom then Minimap:SetZoom(zoom) end
+end
+
 local function OnMouseWheel(_, delta)
     local zoom = Minimap:GetZoom() + (delta > 0 and 1 or -1)
     Minimap:SetZoom(math.max(0, math.min(Minimap:GetZoomLevels() - 1, zoom)))
+    SaveZoom()
 end
 
 function SquareMinimap:ApplyZoom()
@@ -826,19 +840,6 @@ function SquareMinimap:ApplyZoom()
     end
 end
 
-local zoomTimer
-local function OnZoomChanged(_, zoom)
-    if zoomTimer then
-        zoomTimer:Cancel()
-        zoomTimer = nil
-    end
-    if SquareMinimap.active and Cfg("wheelZoom") and (zoom or 0) > 0 then
-        zoomTimer = C_Timer.NewTimer(ZOOM_RESET, function()
-            zoomTimer = nil
-            Minimap:SetZoom(0)
-        end)
-    end
-end
 
 -- Crop the frame Forever draws into a button's own art, and keep it cropped when the art changes.
 -- The crop works from the coordinates the texture is drawn with: the atlas name Blizzard set is
@@ -977,7 +978,9 @@ function SquareMinimap:Build()
     hooksecurefunc(Minimap, "SetMaskTexture", function()
         if not placing[Minimap] then ApplyMask() end
     end)
-    hooksecurefunc(Minimap, "SetZoom", OnZoomChanged)
+    for _, button in ipairs({ Minimap.ZoomIn, Minimap.ZoomOut }) do
+        if button then button:HookScript("OnClick", SaveZoom) end
+    end
     if MinimapCluster.SetHeaderUnderneath then
         hooksecurefunc(MinimapCluster, "SetHeaderUnderneath", RequestLayout)
     end
@@ -1002,6 +1005,8 @@ function SquareMinimap:OnInitialize()
         elseif event == "PLAYER_UPDATE_RESTING" then
             UpdateRest()
         elseif event == "PLAYER_ENTERING_WORLD" then
+            -- The game zooms the map out while the world loads, after this event too.
+            C_Timer.After(1, RestoreZoom)
             UpdateRest()
             ApplyMask()
             CollectButtons()
@@ -1030,6 +1035,7 @@ function SquareMinimap:OnEnable()
     ConcealRoundArt()
     ApplyMask()
     self:ApplyZoom()
+    RestoreZoom()
     HookFrames()
     CollectButtons()
     Layout()

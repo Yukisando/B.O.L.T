@@ -145,6 +145,7 @@ BOLT.defaults = {
         minimap = {
             buttons = "BOTTOM", -- side of the map for the button bar: TOP, BOTTOM, LEFT or RIGHT
             wheelZoom = true,
+            zoom = 0, -- the zoom you last picked, put back after loading screens
             showFPS = false,  -- faded FPS next to the clock
             showSpeed = true, -- movement speed in the map's bottom-left corner
         },

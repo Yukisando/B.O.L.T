@@ -62,7 +62,7 @@ Blizzard's own frames, restyled with Blizzard's own art.
 - Addon buttons go into one drawer that opens on click. Drag one onto the button bar to pin it at the far end.
 - Coordinates in one corner, your movement speed in the other, a resting Zzz, the day/night dial (**Forever**).
 - A faded FPS counter next to the clock, if you want it.
-- Optional mouse-wheel zoom.
+- Optional mouse-wheel zoom. The map keeps the zoom you set, across loading screens and logins.
 - **Snug in the corner**: drag the map right against the screen edge, or even partly off screen. It stays there after a reload.
 - Pauses itself while SexyMap, BasicMinimap or ElvUI is loaded.
 

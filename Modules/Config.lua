@@ -206,7 +206,7 @@ local PAGES = {
                 options = {
                     { type = "dropdown", label = "Minimap buttons:", width = 170, path = { "minimap", "buttons" },
                         options = function() return BUTTON_SIDES end },
-                    { type = "checkbox", label = "Zoom with the mouse wheel (hides the +/- buttons, zooms back out after 20 seconds)", path = { "minimap", "wheelZoom" } },
+                    { type = "checkbox", label = "Zoom with the mouse wheel (hides the +/- buttons)", path = { "minimap", "wheelZoom" } },
                     { type = "checkbox", label = "FPS next to the clock", path = { "minimap", "showFPS" } },
                     { type = "checkbox", label = "Movement speed in the bottom-left corner", path = { "minimap", "showSpeed" } },
                 },

@@ -293,7 +293,7 @@ local function RegisterMinimap()
             end,
         }))
         table.insert(settings, EditMode:Checkbox("Zoom with the mouse wheel", { "minimap", "wheelZoom" }, {
-            desc = "Hides the +/- buttons; zooms back out after 20 seconds.",
+            desc = "Hides the +/- buttons.",
             hidden = Off("minimap"),
         }))
         table.insert(settings, EditMode:Checkbox("FPS next to the clock", { "minimap", "showFPS" }, {
