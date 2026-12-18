@@ -6,6 +6,16 @@ Entries below the marker are added automatically by the release workflow from co
 
 <!-- AUTO-CHANGELOG -->
 
+## v8-59 (2026-12-18)
+
+- feat: new Quests settings page (Forever), the minimap keeps your zoom
+- Zone Quest Tracking (Forever): the objective tracker shows only the quests you can do in the zone you're in and follows you as you travel; quests you track by hand stay tracked everywhere
+- Quest Chains (Forever): quest tooltips show "Quest chain: step 2 of 6" or that a quest isn't part of one; hold Shift for every step, done ones ticked
+- Quest Items (Forever): quest items in your bags say whether a quest in your log still needs them or they're safe to discard
+- The Quests modules read Questie's database (QuestieDB) and say so in the settings when it's missing
+- /bolt chains shows what the quest chain tooltips see for each quest in your log
+- The minimap no longer zooms back out after 20 seconds: it keeps the zoom you set, after loading screens and logins too
+
 ## v8-58 (2026-12-17)
 
 - feat: shift-click a city in the teleport bar to cast its portal
