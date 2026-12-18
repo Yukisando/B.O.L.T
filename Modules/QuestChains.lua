@@ -35,7 +35,12 @@ local function AddChain(tooltip, questID)
     if not QuestChains.active or type(questID) ~= "number" then return false end
     local data = BOLT.QuestData
     local chain = data:Chain(questID)
-    if not chain then return false end
+    QuestChains.lastHover = { questID = questID, length = chain and #chain or 0, time = GetTime() }
+    if not chain then
+        if data:IndexState() ~= "ready" or not data:Knows(questID) then return false end
+        tooltip:AddLine("Not part of a quest chain", 0.5, 0.5, 0.5)
+        return true
+    end
     local step
     for i, id in ipairs(chain) do if id == questID then step = i end end
     if not step then return false end
@@ -80,7 +85,8 @@ end
 -- Blizzard's tracker shows a tooltip on a quest's name only in a group (party progress); solo,
 -- BOLT opens one for quests that are part of a chain.
 local function ShowTrackerTooltip(block, questID, inGroup)
-    if not (QuestChains.active and BOLT.QuestData:Chain(questID)) then return end
+    local data = BOLT.QuestData
+    if not (QuestChains.active and data:IndexState() == "ready" and data:Knows(questID)) then return end
     if not (inGroup and GameTooltip:IsShown() and GameTooltip:GetOwner() == block) then
         GameTooltip:SetOwner(block, "ANCHOR_NONE")
         GameTooltip:ClearAllPoints()
@@ -112,6 +118,36 @@ local function OnModifier(_, _, key)
         shown.redraw()
     else
         shown = nil
+    end
+end
+
+-- /bolt chains: what the chain lookup sees, for every quest in the log.
+function QuestChains:PrintDebug()
+    local data = BOLT.QuestData
+    local state, detail = data:IndexState()
+    if state == "failed" then detail = tostring(detail)
+    elseif type(detail) == "table" then
+        detail = ("%s/%s quests read, %s links"):format(tostring(detail.done or 0), tostring(detail.quests), tostring(detail.links))
+    end
+    BOLT:Print(("Quest chains: module %s, QuestieDB %s, index %s%s"):format(self.active and "on" or "off",
+        data:Lib() and "found" or "missing", state, detail and (" (" .. detail .. ")") or ""))
+    if self.lastHover then
+        print(("  last hover: quest %d, chain of %d, %.0fs ago"):format(self.lastHover.questID,
+            self.lastHover.length, GetTime() - self.lastHover.time))
+    else
+        print("  last hover: none seen since login")
+    end
+    if not data:Lib() then return end
+    for index = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local info = C_QuestLog.GetInfo(index)
+        if info and not info.isHeader and info.questID and info.questID > 0 then
+            local id = info.questID
+            local before, after = data:Links(id)
+            local chain = data:Chain(id)
+            print(("  %d %s: %s, before {%s}, after {%s}, chain %s"):format(id, info.title or "?",
+                data:Knows(id) and "known" or "unknown", table.concat(before, ","), table.concat(after, ","),
+                chain and #chain or "none"))
+        end
     end
 end
 

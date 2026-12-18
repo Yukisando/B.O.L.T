@@ -188,8 +188,17 @@ end
 
 -- QuestieDB only stores what a quest needs before it, so "what comes after" is an index built
 -- once over every quest, a slice per frame after login so it doesn't hitch.
-local successors, indexing
+local successors, indexing, indexError
 local indexCallbacks = {}
+local indexStats = { quests = 0, links = 0 }
+
+-- "missing" (no QuestieDB), "idle", "building", "ready" or "failed", with details for /bolt chains.
+function QuestData:IndexState()
+    if not self:Lib() then return "missing" end
+    if successors then return "ready", indexStats end
+    if indexError then return "failed", indexError end
+    return indexing and "building" or "idle", indexStats
+end
 
 function QuestData:BuildIndex(onReady)
     if successors then
@@ -200,12 +209,17 @@ function QuestData:BuildIndex(onReady)
     if indexing or not self:Lib() then return end
     indexing = true
     local ok, ids = pcall(lib.Quest.GetAllIds)
-    if not ok or type(ids) ~= "table" then return end
+    if not ok or type(ids) ~= "table" then
+        indexing, indexError = false, "GetAllIds: " .. tostring(ids)
+        return
+    end
+    indexStats.quests = #ids
     local index, position = {}, 1
     local function Link(before, after)
         local list = index[before]
         if not list then list = {}; index[before] = list end
         list[#list + 1] = after
+        indexStats.links = indexStats.links + 1
     end
     local ticker
     ticker = C_Timer.NewTicker(0, function()
@@ -215,11 +229,14 @@ function QuestData:BuildIndex(onReady)
             for _, field in ipairs({ "preQuestGroup", "preQuestSingle" }) do
                 local list = QuestField(field, id)
                 if type(list) == "table" then
-                    for _, before in ipairs(list) do Link(before, id) end
+                    for _, before in ipairs(list) do
+                        if type(before) == "number" then Link(before, id) end
+                    end
                 end
             end
         end
         position = last + 1
+        indexStats.done = position - 1
         if position > #ids then
             ticker:Cancel()
             successors, indexing = index, false
@@ -229,8 +246,18 @@ function QuestData:BuildIndex(onReady)
     end)
 end
 
+-- A quest in your log or already done is yours whatever the race and class masks say (Forever's
+-- race bits needn't match QuestieDB's).
+local function Mine(id)
+    return C_QuestLog.GetLogIndexForQuestID(id) ~= nil or C_QuestLog.IsQuestFlaggedCompleted(id)
+end
+
+function QuestData:Knows(questID)
+    return self:Lib() ~= nil and QuestField("name", questID) ~= nil
+end
+
 local function Usable(id)
-    if not QuestData:IsForPlayer(id) then return false end
+    if not (Mine(id) or QuestData:IsForPlayer(id)) then return false end
     -- Breadcrumbs are optional detours, not steps.
     return QuestField("breadcrumbForQuestId", id) == nil
 end
@@ -256,6 +283,11 @@ local function After(id)
     return out
 end
 
+-- What the database links a quest to, for /bolt chains.
+function QuestData:Links(questID)
+    return Before(questID), After(questID)
+end
+
 local chainCache = {}
 
 -- The ordered quest IDs of the chain around questID, or nil when it isn't part of one (or the
@@ -265,7 +297,7 @@ function QuestData:Chain(questID)
     if not successors or not questID or not self:Lib() then return nil end
     local cached = chainCache[questID]
     if cached ~= nil then return cached or nil end
-    if not self:IsForPlayer(questID) then chainCache[questID] = false; return nil end
+    if not self:Knows(questID) then return nil end
 
     local seen, roots = {}, {}
     local function Back(id, depth)
