@@ -19,7 +19,7 @@ These features only exist on WoW: Forever, built around its classic-style system
 
 - **Quick Feed (hunters)**: the pet health bar takes your pet's mood colour (green, amber, red) and softly pulses when your pet is hungry. Click it to feed the cheapest food your pet eats, without opening your bags. Shift-click feeds it any time. Hover it to see the food and your pet's mood.
 - **Full Swing Timer**: main hand, off hand and ranged swings, for every class, read from the game's own swing timer.
-- **Campfire Rest**: near a campfire, a small panel in the My Damage style lists the camp benefits resting there gives you, with the warm-up countdown and their time left.
+- **Campfire Rest**: near a campfire, a small panel in the My Damage style lists the camp benefits resting there gives you, with a Sit button and one bar for the warm-up, then their time left.
 - **DoT Overlay**: a striped shield on enemy nameplates shows how much damage your DoTs (and your pet's) will still deal. It turns gold when they alone will finish the mob.
 - **Attack Key**: one key targets the enemy under the mouse, sends your pet in and starts your wand. Hunters get Auto Shot, or a melee swing when the enemy is too close.
 - **Hawk and Totem Timers**: your hunter's hawk as a round countdown node above the pet bar.
@@ -27,6 +27,7 @@ These features only exist on WoW: Forever, built around its classic-style system
 - **Day/Night Dial**: Forever's day/night dial sits inside the square minimap.
 - **Bronze Art**: every restyled frame uses Forever's own bronze UI art, so it looks like it shipped with the game.
 - **Wowhead Links** point to Wowhead's Forever database.
+- **Quests**: the objective tracker shows only the quests you can do in your zone, quest tooltips show their step in the chain, and quest items say whether you can throw them away (see Quests below).
 
 <img src="https://raw.githubusercontent.com/Yukisando/B.O.L.T/main/.github/screenshots/quick-feed.jpg" alt="Quick Feed: hovering the pet bar shows the food it will use and your pet's mood" width="420">
 <!-- Screenshot: Campfire camp panel -->
@@ -52,6 +53,10 @@ Features marked **Forever** only appear on WoW: Forever; **Retail** ones only on
 ### Interface
 
 Blizzard's own frames, restyled with Blizzard's own art.
+
+#### Cooldown Sans font
+
+The game's text in Cooldown Sans, ColdSnap's own rounded typeface made to be easy to read. On by default, and you pick where it goes under Interface in the settings: the interface (menus, tooltips, unit frames, quests), chat and chat bubbles, nameplates, names above characters, damage numbers on enemies, and the combat text above you. Names and damage numbers follow a change after logging out to the character list and back in. Other addons keep their own fonts. Not used on Korean and Chinese clients.
 
 #### Square Minimap
 
@@ -114,6 +119,7 @@ Blizzard's health and power bars under your character, made into a complete mini
 ### Gameplay
 
 - **Attack Key** (**Forever**): one key for wand or Auto Shot (melee swing up close), pet attack, and the pet set to Assist or Defensive (your pick).
+- **Quest Items Ring**: hold a key and your usable quest items open in a ring around the cursor (the super-tracked quest's item first). Aim at one and let go to use it, or let go straight away for the first. Right-click to dismiss it. Works in combat. Set the key in BOLT's settings or Blizzard's Key Bindings.
 - **My Damage**: a small, quiet panel with only your numbers: your rank in the group, your dps, and your spells and pets. Left-click it for your spells or the whole group (one line per player, in class colours), right-click for this fight or the overall total. Opacity and click-through are set in Edit Mode.
 
   <img src="https://raw.githubusercontent.com/Yukisando/B.O.L.T/main/.github/screenshots/my-damage.jpg" alt="My Damage beside the minimap on Retail: your spells for the overall session" width="420">
@@ -132,9 +138,17 @@ Blizzard's health and power bars under your character, made into a complete mini
 - **Saved Instances**: your dungeon and raid lockouts. `/boltsaved`
 - **Smart Teleport** (**Retail**): every teleport you own for the zone you're viewing, under the World Map; mages shift-click a city for its portal.
 
+### Quests (**Forever**)
+
+Three switches under Quests in the settings, all on by default. They read Questie's quest database (QuestieDB, installed with Questie); without it each one says so in its settings.
+
+- **Zone Quest Tracking**: the objective tracker follows you. It shows the quests you can work on in the zone you're in (their mobs, objects or items are here, or a finished quest's turn-in is) and drops the others as you travel. A quest you track by hand stays tracked everywhere until you untrack it; one you untrack stays off until you change zone.
+- **Quest Chains**: a quest's tooltip says where it sits in its chain, "Quest chain: step 2 of 6", or that it isn't part of one. Hold Shift for every step, the ones you've done ticked. In the quest log, the objective tracker and on quest links. New Forever quests show a chain once Questie's database links them.
+- **Quest Items**: a quest item in your bags says whether a quest in your log still needs it ("Needed for: ...") or it's safe to discard. Items that start a quest you haven't done, and quest items a quest you haven't picked up yet will want, are flagged too.
+
 ### Social
 
-- **Chat**: Blizzard's chat made quiet. No borders or button clutter, text only while you look at it, chat history kept after a reload, copy chat, a sound on new messages, and small popups for whispers, party chat, skill ups, money, rep and XP.
+- **Chat**: Blizzard's chat made quiet. No borders or button clutter, text only while you look at it, chat history kept after a reload, copy chat, a sound on new messages, and small popups for whispers, party chat, skill ups, money, rep, XP and friends coming online, with a "Popups" chat tab (clickable names, like any chat tab) to read them all again.
 - **Auto Party Chat**: the chat box switches to Party, Raid or Instance when you join a group, and back to Say when you leave.
 - **Wowhead Link**: hover almost anything and press Ctrl+C for its Wowhead link.
 
@@ -169,6 +183,7 @@ Blizzard's health and power bars under your character, made into a complete mini
 | `/bolt transmog` | Transmog Presets |
 | `/bolt edge` | What the minimap's screen-edge setting is doing |
 | `/bolt dots` | What the DoT Overlay counts on your target (Forever) |
+| `/bolt chains` | What the quest chain tooltips see for each quest in your log (Forever) |
 | `/bolt camp` | What the camp panel sees, for bug reports (Forever) |
 | `/bolt reset` | Clear stuck Skyriding keys (Retail) |
 | `/boltsaved` | Your current lockouts |

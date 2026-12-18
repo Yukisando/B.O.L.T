@@ -143,7 +143,7 @@ Blizzard's health and power bars under your character, made into a complete mini
 Three switches under Quests in the settings, all on by default. They read Questie's quest database (QuestieDB, installed with Questie); without it each one says so in its settings.
 
 - **Zone Quest Tracking**: the objective tracker follows you. It shows the quests you can work on in the zone you're in (their mobs, objects or items are here, or a finished quest's turn-in is) and drops the others as you travel. A quest you track by hand stays tracked everywhere until you untrack it; one you untrack stays off until you change zone.
-- **Quest Chains**: a quest's tooltip says where it sits in its chain, "Quest chain: step 2 of 6". Hold Shift for every step, the ones you've done ticked. In the quest log, the objective tracker and on quest links.
+- **Quest Chains**: a quest's tooltip says where it sits in its chain, "Quest chain: step 2 of 6", or that it isn't part of one. Hold Shift for every step, the ones you've done ticked. In the quest log, the objective tracker and on quest links. New Forever quests show a chain once Questie's database links them.
 - **Quest Items**: a quest item in your bags says whether a quest in your log still needs it ("Needed for: ...") or it's safe to discard. Items that start a quest you haven't done, and quest items a quest you haven't picked up yet will want, are flagged too.
 
 ### Social
@@ -183,6 +183,7 @@ Three switches under Quests in the settings, all on by default. They read Questi
 | `/bolt transmog` | Transmog Presets |
 | `/bolt edge` | What the minimap's screen-edge setting is doing |
 | `/bolt dots` | What the DoT Overlay counts on your target (Forever) |
+| `/bolt chains` | What the quest chain tooltips see for each quest in your log (Forever) |
 | `/bolt camp` | What the camp panel sees, for bug reports (Forever) |
 | `/bolt reset` | Clear stuck Skyriding keys (Retail) |
 | `/boltsaved` | Your current lockouts |
