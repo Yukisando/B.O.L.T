@@ -168,6 +168,9 @@ BOLT.defaults = {
         keyShare = {
             rouletteEnabled = true,
         },
+        zoneQuests = {
+            manual = {}, -- quest IDs you tracked by hand: they stay tracked in every zone
+        },
         roleplay = {
             -- -1 = disabled; otherwise a 1-based index into C_EditMode.GetLayouts().layouts
             editModeProfileIndex = -1,
@@ -212,6 +215,9 @@ BOLT.defaultModuleStates = {
     partyFramesCenterGrowth = true,
     partyClassColors = true,
     keyShare = true,
+    zoneQuests = true, -- WoW: Forever
+    questChains = true, -- WoW: Forever
+    questItems = true, -- WoW: Forever
 }
 
 -- Modules that also get an on/off checkbox in the minimap tracking menu.
@@ -228,6 +234,7 @@ BOLT.trackingMenuModules = {
     chatPopups = true,
     keyShare = true,
     achievementTracker = true,
+    zoneQuests = true,
 }
 
 ---------------------------------------------------------------------------

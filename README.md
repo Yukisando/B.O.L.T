@@ -27,6 +27,7 @@ These features only exist on WoW: Forever, built around its classic-style system
 - **Day/Night Dial**: Forever's day/night dial sits inside the square minimap.
 - **Bronze Art**: every restyled frame uses Forever's own bronze UI art, so it looks like it shipped with the game.
 - **Wowhead Links** point to Wowhead's Forever database.
+- **Quests**: the objective tracker shows only the quests you can do in your zone, quest tooltips show their step in the chain, and quest items say whether you can throw them away (see Quests below).
 
 <img src=".github/screenshots/quick-feed.jpg" alt="Quick Feed: hovering the pet bar shows the food it will use and your pet's mood" width="420">
 <!-- Screenshot: Campfire camp panel -->
@@ -136,6 +137,14 @@ Blizzard's health and power bars under your character, made into a complete mini
 - **Mail Address Book**: at a mailbox your bags open, and the last 5 characters you mailed are one click away.
 - **Saved Instances**: your dungeon and raid lockouts. `/boltsaved`
 - **Smart Teleport** (**Retail**): every teleport you own for the zone you're viewing, under the World Map; mages shift-click a city for its portal.
+
+### Quests (**Forever**)
+
+Three switches under Quests in the settings, all on by default. They read Questie's quest database (QuestieDB, installed with Questie); without it each one says so in its settings.
+
+- **Zone Quest Tracking**: the objective tracker follows you. It shows the quests you can work on in the zone you're in (their mobs, objects or items are here, or a finished quest's turn-in is) and drops the others as you travel. A quest you track by hand stays tracked everywhere until you untrack it; one you untrack stays off until you change zone.
+- **Quest Chains**: a quest's tooltip says where it sits in its chain, "Quest chain: step 2 of 6". Hold Shift for every step, the ones you've done ticked. In the quest log, the objective tracker and on quest links.
+- **Quest Items**: a quest item in your bags says whether a quest in your log still needs it ("Needed for: ...") or it's safe to discard. Items that start a quest you haven't done, and quest items a quest you haven't picked up yet will want, are flagged too.
 
 ### Social
 

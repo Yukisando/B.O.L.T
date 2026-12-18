@@ -332,6 +332,29 @@ local PAGES = {
         },
     },
     {
+        title = "Quests",
+        sections = {
+            {
+                module = "zoneQuests",
+                description = "The objective tracker follows you: it shows the quests you can work on in the zone you're in (their mobs, objects or items are here, or a finished quest's turn-in is) and drops the others as you travel. A quest you track by hand stays tracked everywhere until you untrack it; one you untrack stays off until you change zone.",
+                warning = function()
+                    local missing = BOLT.QuestData:MissingText()
+                    return missing and (missing .. "\n|cff888888Until then, a quest counts when it's under this zone's name in your quest log.|r")
+                end,
+            },
+            {
+                module = "questChains",
+                description = "A quest's tooltip says where it sits in its quest chain (\"Quest chain: step 2 of 6\"). Hold Shift to see every step, the ones you've done ticked. Works in the quest log, the objective tracker and on quest links.",
+                warning = function() return BOLT.QuestData:MissingText() end,
+            },
+            {
+                module = "questItems",
+                description = "Quest items in your bags say on their tooltip whether a quest in your log still needs them (\"Needed for: ...\") or they're safe to throw away. Also flags items that start a quest you haven't done, and quest items a quest you haven't picked up yet will want.",
+                warning = function() return BOLT.QuestData:MissingText() end,
+            },
+        },
+    },
+    {
         title = "Gameplay",
         sections = {
             {
@@ -1061,6 +1084,10 @@ function Config:BuildSection(page, spec)
             options = { button }
         end
         text = (text and text .. "\n\n" or "") .. "|cffffd100Options in Edit Mode:|r " .. spec.editMode
+    end
+    local warning = spec.warning and spec.warning()
+    if warning then
+        text = (text and text .. "\n\n" or "") .. warning
     end
     if BOLT:IsLayoutModule(spec.module) then
         text = (text and text .. "\n" or "") .. "|cff888888Saved with your current Edit Mode layout, for all your characters.|r"

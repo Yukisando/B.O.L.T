@@ -4,6 +4,7 @@
 ## Author: Yukisando
 ## Version: @project-version@
 ## SavedVariables: BOLTDB
+## OptionalDeps: QuestieDB
 ## IconTexture: Interface\AddOns\BOLT\icon
 ## Category-enUS: User Interface
 ## Category-frFR: Interface utilisateur
@@ -25,6 +26,7 @@ Core\Database.lua
 Core\Utils.lua
 Core\ButtonUtils.lua
 Core\NativeArt.lua
+Core\QuestData.lua
 Core\EditMode.lua
 
 # DoT tracking for the nameplate DoT overlay (WoW: Forever); loaded before the modules.
@@ -54,6 +56,9 @@ Modules\Rings.lua
 Modules\DoubleClickFishing.lua
 Modules\CameraZoom.lua
 Modules\TrackerMemory.lua
+Modules\ZoneQuests.lua
+Modules\QuestChains.lua
+Modules\QuestItems.lua
 Modules\CheetahWarning.lua
 Modules\MyDamage.lua
 Modules\AutoRepSwitch.lua
